@@ -1,0 +1,25 @@
+{
+  "name": "time-clocks",
+  "version": "1.0.0",
+  "description": "Twenty screen clocks in four series. Static HTML/CSS/JS, no dependencies, no trackers, works offline after the first visit.",
+  "main": "app.js",
+  "scripts": {
+    "test": "npx playwright test"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/sinks56/time-clocks.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/sinks56/time-clocks/issues"
+  },
+  "homepage": "https://github.com/sinks56/time-clocks#readme",
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "serve": "^14.2.8",
+    "typescript": "^7.1.2"
+  }
+}
