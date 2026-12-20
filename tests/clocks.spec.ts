@@ -1,0 +1,261 @@
+import { test, expect, Page } from '@playwright/test';
+
+const CLOCKS = [
+  { id: 'dilation', n: 1, title: 'Time dilation', series: 1 },
+  { id: 'timecode', n: 2, title: 'Time code', series: 1 },
+  { id: 'html', n: 3, title: 'HTML. Time.', series: 1 },
+  { id: 'stop', n: 4, title: 'Time stop', series: 1 },
+  { id: 'words', n: 5, title: 'Time time', series: 1 },
+  { id: 'livedie', n: 6, title: 'Live by the clock', series: 2 },
+  { id: 'here', n: 7, title: 'Time is here', series: 2 },
+  { id: 'isit', n: 8, title: 'Is it time', series: 2 },
+  { id: 'left', n: 9, title: 'Time is all we have', series: 2 },
+  { id: 'wait', n: 10, title: 'Time to wait', series: 2 },
+  { id: 'money', n: 11, title: 'Time is money', series: 3 },
+  { id: 'doyou', n: 12, title: 'Do you have the time', series: 3 },
+  { id: 'machine', n: 13, title: 'Time Machine', series: 3 },
+  { id: 'inbox', n: 14, title: 'Time in a box', series: 3 },
+  { id: 'ontime', n: 15, title: 'On time', series: 3 },
+  { id: 'orama', n: 16, title: 'Time o rama', series: 4 },
+  { id: 'half', n: 17, title: 'Time in a half', series: 4 },
+  { id: 'baked', n: 18, title: 'Time half baked', series: 4 },
+  { id: 'surprise', n: 19, title: 'Time surprise', series: 4 },
+  { id: 'spent', n: 20, title: 'Time well spent', series: 4 },
+];
+
+const SERIES_4 = CLOCKS.filter(c => c.series === 4);
+
+test.describe('Index page', () => {
+  test('loads and shows 20 clocks', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.tile:not(.wall)')).toHaveCount(20);
+  });
+
+  test('shows Series 01-04 headers', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.ser')).toHaveCount(4);
+    await expect(page.locator('.ser b')).toContainText(['Series 01', 'Series 02', 'Series 03', 'Series 04']);
+  });
+
+  test('shows wall mode tiles for each series and all twenty', async ({ page }) => {
+    await page.goto('/');
+    const wallTiles = page.locator('.tile.wall');
+    await expect(wallTiles).toHaveCount(5);
+    await expect(page.locator('.tile.wall:has-text("all twenty")')).toHaveCount(1);
+  });
+});
+
+test.describe('All clocks load', () => {
+  for (const clock of CLOCKS) {
+    test(`Clock ${clock.n}: ${clock.title} (#/${clock.id}) loads`, async ({ page }) => {
+      await page.goto(`/#/${clock.id}`);
+      await expect(page.locator('#clock')).toBeVisible();
+      await expect(page.locator('#c-title')).toContainText(clock.title);
+      await expect(page.locator('.clk')).toBeVisible();
+    });
+  }
+});
+
+test.describe('Series 04 clocks', () => {
+  test('Clock 16: Time o rama displays widescreen format', async ({ page }) => {
+    await page.goto('/#/orama');
+    await expect(page.locator('.o-screen')).toBeVisible();
+    await expect(page.locator('.o-time')).toBeVisible();
+    await expect(page.locator('.o-pres')).toContainText('TIME PRESENTS');
+    const timeText = await page.locator('.o-time').textContent();
+    expect(timeText).toMatch(/\d{2}:\d{2}:\d{2}/);
+  });
+
+  test('Clock 17: Time in a half shows fractions', async ({ page }) => {
+    await page.goto('/#/half');
+    await expect(page.locator('.hf-main')).toBeVisible();
+    await expect(page.locator('.hf-row')).toHaveCount(3);
+    await expect(page.locator('.hf-time')).toBeVisible();
+    const timeText = await page.locator('.hf-time').textContent();
+    expect(timeText).toMatch(/\d{2}:\d{2}:\d{2}/);
+  });
+
+  test('Clock 18: Time half baked shows oven metaphor', async ({ page }) => {
+    await page.goto('/#/baked');
+    await expect(page.locator('.bk-oven')).toBeVisible();
+    await expect(page.locator('.bk-state')).toBeVisible();
+    const state = await page.locator('.bk-state').textContent();
+    expect(['RAW', 'WARMING', 'RISING', 'BROWNING', 'CRISPING', 'GOLDEN', 'DONE', 'PERFECT']).toContain(state);
+  });
+
+  test('Clock 19: Time surprise shows calm or reveal', async ({ page }) => {
+    await page.goto('/#/surprise');
+    await expect(page.locator('.su-stage')).toBeVisible();
+    const calm = page.locator('.su-calm');
+    const reveal = page.locator('.su-reveal');
+    const calmVisible = await calm.isVisible();
+    const revealVisible = await reveal.isVisible();
+    expect(calmVisible || revealVisible).toBeTruthy();
+  });
+
+  test('Clock 20: Time well spent shows receipt format', async ({ page }) => {
+    await page.goto('/#/spent');
+    await expect(page.locator('.sp-receipt')).toBeVisible();
+    await expect(page.locator('.sp-store')).toContainText('TIME WELL SPENT');
+    await expect(page.locator('.sp-time')).toBeVisible();
+    const timeText = await page.locator('.sp-time').textContent();
+    expect(timeText).toMatch(/\d{2}:\d{2}:\d{2}/);
+  });
+});
+
+test.describe('Fixed time checks', () => {
+  test('midnight (00:00:00) renders correctly', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T00:00:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/orama');
+    await expect(page.locator('.o-h')).toHaveText('00');
+    await expect(page.locator('.o-m')).toHaveText('00');
+    await expect(page.locator('.o-s')).toHaveText('00');
+  });
+
+  test('on the hour (14:00:00) renders correctly', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T14:00:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/spent');
+    await expect(page.locator('.sp-spent')).toHaveText('14');
+    await expect(page.locator('.sp-left')).toHaveText('9');
+  });
+
+  test('baked shows correct doneness at different times', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T23:30:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/baked');
+    const state = await page.locator('.bk-state').textContent();
+    expect(['DONE', 'PERFECT']).toContain(state);
+  });
+
+  test('half shows correct fractions at 12:30:30', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T12:30:30');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/half');
+    await expect(page.locator('.hf-time')).toHaveText('12:30:30');
+    await expect(page.locator('.hf-hv')).toHaveText('12');
+    await expect(page.locator('.hf-mv')).toHaveText('30');
+    await expect(page.locator('.hf-sv')).toHaveText('30');
+  });
+
+  test('surprise shows deterministic reveal type', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T10:03:02');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/surprise');
+    await expect(page.locator('.su-reveal')).toBeVisible();
+    await expect(page.locator('.su-time')).toHaveText('10:03');
+    const type = await page.locator('.su-type').textContent();
+    expect(['FLIP', 'ZOOM', 'SLIDE', 'FADE', 'BOUNCE', 'SPIN']).toContain(type);
+  });
+});
+
+test.describe('Kiosk mode', () => {
+  test('kiosk=1 hides chrome', async ({ page }) => {
+    await page.goto('/?kiosk=1#/orama');
+    await expect(page.locator('body')).toHaveClass(/kiosk/);
+    await expect(page.locator('.chrome')).toBeHidden();
+  });
+
+  test('series=4 filter works', async ({ page }) => {
+    await page.goto('/?series=4');
+    await expect(page.locator('.tile:not(.wall)')).toHaveCount(5);
+  });
+});
+
+test.describe('Navigation', () => {
+  test('swipe navigation works between clocks', async ({ page }) => {
+    await page.goto('/#/orama');
+    await expect(page.locator('#c-title')).toContainText('Time o rama');
+    
+    await page.keyboard.press('ArrowRight');
+    await expect(page.locator('#c-title')).toContainText('Time in a half');
+    
+    await page.keyboard.press('ArrowLeft');
+    await expect(page.locator('#c-title')).toContainText('Time o rama');
+  });
+
+  test('back button returns to index', async ({ page }) => {
+    await page.goto('/#/spent');
+    await page.locator('#back').click();
+    await expect(page.locator('#index')).toBeVisible();
+  });
+});
+
+test.describe('Visual rendering', () => {
+  for (const clock of SERIES_4) {
+    test(`Clock ${clock.n}: ${clock.title} has no console errors`, async ({ page }) => {
+      const errors: string[] = [];
+      page.on('console', msg => {
+        if (msg.type() === 'error') errors.push(msg.text());
+      });
+      
+      await page.goto(`/#/${clock.id}`);
+      await page.waitForTimeout(500);
+      
+      expect(errors).toHaveLength(0);
+    });
+  }
+});
+
+test.describe('True black background', () => {
+  for (const clock of SERIES_4) {
+    test(`Clock ${clock.n}: ${clock.title} has black background`, async ({ page }) => {
+      await page.goto(`/#/${clock.id}`);
+      const bgColor = await page.evaluate(() => {
+        return getComputedStyle(document.body).backgroundColor;
+      });
+      expect(bgColor).toBe('rgb(0, 0, 0)');
+    });
+  }
+});

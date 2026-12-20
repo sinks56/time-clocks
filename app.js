@@ -787,9 +787,299 @@ function ontimeSt(d, ev) {
 }
 
 /* ======================================================================
+   SERIES 04
+   ====================================================================== */
+
+/* ======================================================================
+   16  TIME O RAMA
+   Panoramic/cinerama-style widescreen: time as a sweeping title card.
+   The viewport is letterboxed to ultra-wide, with the time as a dramatic title.
+   ====================================================================== */
+const orama = {
+  id: 'orama', series: 4, title: 'Time o rama', desc: 'The time, in glorious widescreen.',
+  preview(d) { return `${hm(d)}\n◀─────▶`; },
+  mount(root) {
+    root.className = 'clk ora';
+    root.innerHTML = `<div class="o-screen">
+      <div class="o-band o-top"></div>
+      <div class="o-stage">
+        <div class="o-pres">TIME PRESENTS</div>
+        <div class="o-time"><span class="o-h"></span><span class="o-sep">:</span><span class="o-m"></span><span class="o-sep o-sep2">:</span><span class="o-s"></span></div>
+        <div class="o-sub"><span class="o-day"></span><span class="o-zone"></span></div>
+      </div>
+      <div class="o-band o-bot"></div>
+    </div>
+    <p class="caption"><b>Time o rama.</b> The time presented in glorious widescreen. No borders, no limits—just the sweeping drama of now, letterboxed for the ages.</p>`;
+    this.hEl = $('.o-h', root); this.mEl = $('.o-m', root); this.sEl = $('.o-s', root);
+    this.dayEl = $('.o-day', root); this.zoneEl = $('.o-zone', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    flash(this.hEl, p2(d.getHours())); flash(this.mEl, p2(d.getMinutes())); flash(this.sEl, p2(sec));
+    const day = `${DAYS[d.getDay()].toUpperCase()} · ${MONTHS[d.getMonth()].toUpperCase()} ${d.getDate()}, ${d.getFullYear()}`;
+    if (this.lastDay !== day) { this.dayEl.textContent = this.lastDay = day; }
+    const zone = 'UTC' + tzOffset(d);
+    if (this.lastZone !== zone) { this.zoneEl.textContent = this.lastZone = zone; }
+  }
+};
+
+/* ======================================================================
+   17  TIME IN A HALF
+   Everything halved: 12h/2, minute halves, etc.
+   Shows time as fractions that resolve to the exact time.
+   ====================================================================== */
+function halfExpr(val, max, unit) {
+  if (val === 0) return { expr: '0', val: 0 };
+  let cur = max, num = 0, denom = 1;
+  while (cur > val) { cur /= 2; denom *= 2; }
+  num = Math.floor(val / cur);
+  const shown = num * cur;
+  const rem = val - shown;
+  if (num === 1 && denom === 1) return { expr: `${max}${unit}`, val: shown, rem };
+  if (num === 1) return { expr: `${max}${unit}÷${denom}`, val: shown, rem };
+  return { expr: `${num}×(${max}${unit}÷${denom})`, val: shown, rem };
+}
+const half = {
+  id: 'half', series: 4, title: 'Time in a half', desc: 'Halved, halved again, then halved once more.',
+  preview(d) { return `${p2(d.getHours())}:${p2(d.getMinutes())}\n÷2÷2÷2`; },
+  mount(root) {
+    root.className = 'clk hlf';
+    root.innerHTML = `<div class="hf-main">
+      <div class="hf-row"><span class="hf-k">HOURS</span><span class="hf-ex hf-h"></span><span class="hf-eq">=</span><span class="hf-v hf-hv"></span></div>
+      <div class="hf-row"><span class="hf-k">MINUTES</span><span class="hf-ex hf-m"></span><span class="hf-eq">=</span><span class="hf-v hf-mv"></span></div>
+      <div class="hf-row"><span class="hf-k">SECONDS</span><span class="hf-ex hf-s"></span><span class="hf-eq">=</span><span class="hf-v hf-sv"></span></div>
+      <div class="hf-sum"><span class="hf-time"></span></div>
+    </div>
+    <p class="caption"><b>Time in a half.</b> The day split in half, those halves halved again, over and over. The fractions still add up to now, exactly.</p>`;
+    this.hEx = $('.hf-h', root); this.hV = $('.hf-hv', root);
+    this.mEx = $('.hf-m', root); this.mV = $('.hf-mv', root);
+    this.sEx = $('.hf-s', root); this.sV = $('.hf-sv', root);
+    this.time = $('.hf-time', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours(), M = d.getMinutes(), S = sec;
+    const hh = halfExpr(H, 24, 'h');
+    const mm = halfExpr(M, 60, 'm');
+    const ss = halfExpr(S, 60, 's');
+    this.hEx.textContent = hh.expr; this.hV.textContent = p2(hh.val);
+    this.mEx.textContent = mm.expr; this.mV.textContent = p2(mm.val);
+    this.sEx.textContent = ss.expr; this.sV.textContent = p2(ss.val);
+    this.time.textContent = hms(d);
+  }
+};
+
+/* ======================================================================
+   18  TIME HALF BAKED
+   An oven/baking timer metaphor: hour/minute/second as bake progress.
+   Shows doneness states that map to the actual time.
+   ====================================================================== */
+const DONENESS = [
+  { pct: 0, state: 'RAW', color: '#6b6b6b' },
+  { pct: 15, state: 'WARMING', color: '#8b7355' },
+  { pct: 30, state: 'RISING', color: '#a08060' },
+  { pct: 50, state: 'BROWNING', color: '#c4956a' },
+  { pct: 70, state: 'CRISPING', color: '#d4a574' },
+  { pct: 85, state: 'GOLDEN', color: '#e8b923' },
+  { pct: 95, state: 'DONE', color: '#FF4D00' },
+  { pct: 100, state: 'PERFECT', color: '#FF4D00' }
+];
+function getDoneness(pct) {
+  for (let i = DONENESS.length - 1; i >= 0; i--) {
+    if (pct >= DONENESS[i].pct) return DONENESS[i];
+  }
+  return DONENESS[0];
+}
+const baked = {
+  id: 'baked', series: 4, title: 'Time half baked', desc: 'The day in the oven. How done is now?',
+  preview(d) {
+    const pct = msOfDay(d) / 864e5 * 100;
+    return `${getDoneness(pct).state}\n${pct.toFixed(0)}%`;
+  },
+  mount(root) {
+    root.className = 'clk bkd';
+    root.innerHTML = `<div class="bk-oven">
+      <div class="bk-head"><span class="bk-title">OVEN</span><span class="bk-clk"></span></div>
+      <div class="bk-window">
+        <div class="bk-glow"></div>
+        <div class="bk-item">TODAY</div>
+        <div class="bk-state"></div>
+      </div>
+      <div class="bk-panel">
+        <div class="bk-dial"><div class="bk-k">TEMP</div><div class="bk-dv">24h</div></div>
+        <div class="bk-meter">
+          <div class="bk-k">PROGRESS</div>
+          <div class="bk-bar"><i></i></div>
+          <div class="bk-pct"></div>
+        </div>
+        <div class="bk-timer"><div class="bk-k">TIME</div><div class="bk-tv"></div></div>
+      </div>
+    </div>
+    <p class="caption"><b>Time half baked.</b> The day is in the oven, baking from midnight to midnight. This is how done it is now. No timer—just doneness.</p>`;
+    this.clk = $('.bk-clk', root); this.state = $('.bk-state', root);
+    this.bar = $('.bk-bar i', root); this.pct = $('.bk-pct', root);
+    this.tv = $('.bk-tv', root); this.glow = $('.bk-glow', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const ms = msOfDay(d), total = 864e5;
+    const pct = ms / total * 100;
+    const done = getDoneness(pct);
+    this.clk.textContent = hms(d);
+    this.state.textContent = done.state;
+    this.state.style.color = done.color;
+    this.bar.style.width = pct.toFixed(2) + '%';
+    this.bar.style.background = done.color;
+    this.pct.textContent = pct.toFixed(1) + '%';
+    const left = Math.floor((total - ms) / 1000);
+    const lh = Math.floor(left / 3600), lm = Math.floor(left % 3600 / 60), ls = left % 60;
+    this.tv.textContent = `${p2(lh)}:${p2(lm)}:${p2(ls)} left`;
+    this.glow.style.opacity = (0.3 + pct / 100 * 0.7).toFixed(2);
+  }
+};
+
+/* ======================================================================
+   19  TIME SURPRISE
+   Mostly calm, with a different surprise reveal of the time each minute.
+   The reveal type is deterministic from the minute for testability.
+   ====================================================================== */
+const SURPRISES = [
+  { type: 'flip', label: 'FLIP' },
+  { type: 'zoom', label: 'ZOOM' },
+  { type: 'slide', label: 'SLIDE' },
+  { type: 'fade', label: 'FADE' },
+  { type: 'bounce', label: 'BOUNCE' },
+  { type: 'spin', label: 'SPIN' }
+];
+const surprise = {
+  id: 'surprise', series: 4, title: 'Time surprise', desc: 'Calm, then a reveal. A new one every minute.',
+  preview(d) {
+    const idx = d.getMinutes() % SURPRISES.length;
+    return `${hm(d)}\n${SURPRISES[idx].label}`;
+  },
+  mount(root) {
+    root.className = 'clk sur';
+    root.innerHTML = `<div class="su-stage">
+      <div class="su-calm"><span class="su-dot"></span></div>
+      <div class="su-reveal">
+        <div class="su-time"></div>
+        <div class="su-type"></div>
+      </div>
+    </div>
+    <div class="su-foot"><span class="su-next"></span><span class="su-sec"></span></div>
+    <p class="caption"><b>Time surprise.</b> Most of the time: calm. Then at the top of each minute, a reveal. The style changes every time, but it's always the truth.</p>`;
+    this.calm = $('.su-calm', root); this.reveal = $('.su-reveal', root);
+    this.time = $('.su-time', root); this.type = $('.su-type', root);
+    this.dot = $('.su-dot', root); this.next = $('.su-next', root);
+    this.secEl = $('.su-sec', root); this.root = root;
+    this.lastMin = -1; this.lastS = -1;
+  },
+  frame(d) {
+    const M = d.getMinutes(), S = d.getSeconds();
+    const inReveal = S < 5;
+    const idx = M % SURPRISES.length;
+    const sur = SURPRISES[idx];
+    if (M !== this.lastMin) {
+      this.lastMin = M;
+      this.time.textContent = hm(d);
+      this.type.textContent = sur.label;
+      this.root.dataset.sur = sur.type;
+    }
+    this.calm.style.display = inReveal ? 'none' : 'flex';
+    this.reveal.style.display = inReveal ? 'flex' : 'none';
+    if (inReveal) {
+      this.reveal.className = 'su-reveal su-' + sur.type + ' su-active';
+    } else {
+      this.reveal.className = 'su-reveal';
+    }
+    if (S !== this.lastS) {
+      this.lastS = S;
+      this.dot.style.opacity = (0.3 + 0.7 * Math.abs(Math.sin(S * Math.PI / 2))).toFixed(2);
+      const toNext = 60 - S;
+      this.next.textContent = `next in ${toNext}s`;
+      this.secEl.textContent = hms(d);
+    }
+  }
+};
+
+/* ======================================================================
+   20  TIME WELL SPENT
+   A ledger/receipt of how today's hours have been "spent".
+   Each passed hour is a line item on the receipt.
+   ====================================================================== */
+const spent = {
+  id: 'spent', series: 4, title: 'Time well spent', desc: 'A receipt for today. Every hour, a line item.',
+  preview(d) {
+    const H = d.getHours();
+    return `${H}h spent\n${24 - H}h left`;
+  },
+  mount(root) {
+    root.className = 'clk spt';
+    root.innerHTML = `<div class="sp-receipt">
+      <div class="sp-head">
+        <div class="sp-store">TIME WELL SPENT</div>
+        <div class="sp-date"></div>
+      </div>
+      <div class="sp-line sp-line-dash"></div>
+      <div class="sp-items"></div>
+      <div class="sp-line sp-line-dash"></div>
+      <div class="sp-totals">
+        <div class="sp-row"><span>HOURS SPENT</span><span class="sp-spent"></span></div>
+        <div class="sp-row"><span>HOURS LEFT</span><span class="sp-left"></span></div>
+        <div class="sp-row sp-total"><span>DAY TOTAL</span><span>24</span></div>
+      </div>
+      <div class="sp-line sp-line-dash"></div>
+      <div class="sp-now"><span>NOW</span><span class="sp-time"></span></div>
+      <div class="sp-bar"></div>
+    </div>
+    <p class="caption"><b>Time well spent.</b> A running receipt for today. Each hour that passes is a line item. No refunds, no exchanges—just the tally of now.</p>`;
+    this.dateEl = $('.sp-date', root); this.items = $('.sp-items', root);
+    this.spentEl = $('.sp-spent', root); this.leftEl = $('.sp-left', root);
+    this.timeEl = $('.sp-time', root); this.barEl = $('.sp-bar', root);
+    this.lastH = -1; this.lastS = -1;
+  },
+  frame(d) {
+    const H = d.getHours(), M = d.getMinutes(), S = d.getSeconds();
+    if (H !== this.lastH) {
+      this.lastH = H;
+      const ds = `${DAYS[d.getDay()].toUpperCase()} ${p2(d.getDate())} ${MONTHS[d.getMonth()].toUpperCase().slice(0,3)} ${d.getFullYear()}`;
+      this.dateEl.textContent = ds;
+      let items = '';
+      for (let i = 0; i < H; i++) {
+        items += `<div class="sp-row"><span>Hour ${p2(i)}-${p2(i+1)}</span><span>1</span></div>`;
+      }
+      if (H < 24) {
+        items += `<div class="sp-row sp-current"><span>Hour ${p2(H)}-${p2(H+1)}</span><span class="sp-prog"></span></div>`;
+      }
+      this.items.innerHTML = items;
+      this.prog = $('.sp-prog', this.items);
+      this.spentEl.textContent = H;
+      this.leftEl.textContent = 24 - H - 1;
+    }
+    if (S !== this.lastS) {
+      this.lastS = S;
+      this.timeEl.textContent = hms(d);
+      const hourPct = ((M * 60 + S) / 3600 * 100).toFixed(0);
+      if (this.prog) this.prog.textContent = hourPct + '%';
+      const dayPct = ((H * 3600 + M * 60 + S) / 86400 * 100).toFixed(2);
+      this.barEl.style.background = `linear-gradient(to right, #fff ${dayPct}%, #333 ${dayPct}%)`;
+    }
+  }
+};
+
+/* ======================================================================
    SHELL
    ====================================================================== */
-const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime];
+const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime, orama, half, baked, surprise, spent];
 ALL.forEach((c, i) => { c.n = i + 1; c.series = c.series || 1; });
 const only = parseInt(params.get('series'), 10);
 const CLOCKS = only ? ALL.filter(c => c.series === only) : ALL;
@@ -815,7 +1105,7 @@ const sg = () => { const e = h('div', 'sg'); grid.appendChild(e); return e; };
 if (only) {
   const g = sg(); CLOCKS.forEach(c => g.appendChild(mkTile(c)));
 } else {
-  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3);
+  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3), s4 = ALL.filter(c => c.series === 4);
   grid.appendChild(serHead(1, 'Uneven, framed, coded, frozen, spoken'));
   let g = sg(); s1.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s1[0], 'Wall mode · 01', 1, 5, '&series=1', 'Series 01 in turn, no controls. For the Raspberry Pi.'));
@@ -825,8 +1115,11 @@ if (only) {
   grid.appendChild(serHead(3, 'Meter, question, control, package, schedule'));
   g = sg(); s3.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s3[0], 'Wall mode · 03', 11, 15, '&series=3', 'Series 03 in turn, no controls. For the Raspberry Pi.'));
+  grid.appendChild(serHead(4, 'Widescreen, halves, oven, surprise, ledger'));
+  g = sg(); s4.forEach(c => g.appendChild(mkTile(c)));
+  g.appendChild(wallTile(s4[0], 'Wall mode · 04', 16, 20, '&series=4', 'Series 04 in turn, no controls. For the Raspberry Pi.'));
   g = sg(); g.classList.add('one');
-  const all = wallTile(ALL[0], 'Wall mode · all fifteen', 1, 15, '', 'All series in turn, every 60 seconds.');
+  const all = wallTile(ALL[0], 'Wall mode · all twenty', 1, 20, '', 'All series in turn, every 60 seconds.');
   all.classList.add('wide'); g.appendChild(all);
 }
 
