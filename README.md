@@ -1,6 +1,6 @@
 # Time. Screen clocks
 
-Twenty screen clocks in four series. Static HTML/CSS/JS, no dependencies, no trackers, works offline after the first visit.
+Twenty-five screen clocks in five series. Static HTML/CSS/JS, no dependencies, no trackers, works offline after the first visit.
 
 ## Series 01
 
@@ -42,6 +42,16 @@ Twenty screen clocks in four series. Static HTML/CSS/JS, no dependencies, no tra
 | 19 | Time surprise | `#/surprise` | Mostly calm (pulsing dot), then a different animated reveal of the time for the first 5 seconds of each minute. Reveal style is deterministic from the minute |
 | 20 | Time well spent | `#/spent` | A receipt/ledger: each passed hour is a line item on today's tally. Shows hours spent, hours left, and the running total |
 
+## Series 05
+
+| # | Clock | Route | How it shows the time |
+|---|-------|-------|-----------------------|
+| 21 | Time toupee | `#/toupee` | A bald head whose "hair" is the time: deadpan, awkward, conceptual. The digits sit on top like a hairpiece |
+| 22 | Time is precious | `#/precious` | A jewel/auction lot display: hours as carats, minutes as appraisal value, seconds as sparkle/brilliance rating |
+| 23 | Time on our hands | `#/hands` | Hands literally: fingers counting hours (up to 12), hands counting minutes in tens/ones, with exact digits |
+| 24 | Time crisis | `#/crisis` | An arcade/alert crisis console: calm status at :00 that escalates through the minute, resets at :00 |
+| 25 | Time to go | `#/go` | A departures board: next "departure" is the next hour, countdown to go, exact time prominent |
+
 Controls: swipe or ← → to switch, tap (or `F`) for fullscreen, back / Esc to the index. The screen is kept awake (Wake Lock) while a clock is open.
 
 Wall display (Raspberry Pi):
@@ -51,12 +61,12 @@ chromium-browser --kiosk --noerrdialogs --disable-infobars "https://sinks56.gith
 ```
 
 `kiosk=1` hides all controls, `cycle=N` moves to the next clock every N seconds (minimum 5). Leave out `cycle` to stay on one clock.
-`series=1`, `series=2`, `series=3`, or `series=4` limits the cycle to one series; leave it out to cycle through all twenty.
+`series=1`, `series=2`, `series=3`, `series=4`, or `series=5` limits the cycle to one series; leave it out to cycle through all twenty-five.
 
 ```
 .../time-clocks/?kiosk=1&cycle=60&series=4#/orama
 ```
 
-The index has a Wall mode tile for each series and one for all twenty.
+The index has a Wall mode tile for each series and one for all twenty-five.
 
 Tests: headless Chrome (Playwright), phone 412x915 and 360x640, desktop 1280x800, wall 1920x1080, plus fixed-time checks (on the hour, midnight, a 25 hour day).

@@ -1077,9 +1077,292 @@ const spent = {
 };
 
 /* ======================================================================
+   SERIES 05
+   ====================================================================== */
+
+/* ======================================================================
+   21  TIME TOUPEE
+   Time worn as a hairpiece: a bald head whose "hair" is the time.
+   Deadpan, conceptual. The digits sit awkwardly on top of the head.
+   ====================================================================== */
+const toupee = {
+  id: 'toupee', series: 5, title: 'Time toupee', desc: 'Time worn as a hairpiece. Fits awkwardly.',
+  preview(d) { return `${hms(d)}\n◠ bald`; },
+  mount(root) {
+    root.className = 'clk tpe';
+    root.innerHTML = `<div class="tp-stage">
+      <div class="tp-head">
+        <div class="tp-hair"><span class="tp-h"></span><span class="tp-sep">:</span><span class="tp-m"></span><span class="tp-sep">:</span><span class="tp-s"></span></div>
+        <svg class="tp-face" viewBox="0 0 200 220">
+          <ellipse cx="100" cy="110" rx="85" ry="100" fill="#1a1a1a" stroke="#333" stroke-width="2"/>
+          <ellipse cx="65" cy="95" rx="8" ry="4" fill="#333"/>
+          <ellipse cx="135" cy="95" rx="8" ry="4" fill="#333"/>
+          <ellipse cx="100" cy="130" rx="6" ry="4" fill="#333"/>
+          <path d="M70 165 Q100 180 130 165" fill="none" stroke="#333" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+      </div>
+    </div>
+    <div class="tp-label">TOUPEE</div>
+    <p class="caption"><b>Time toupee.</b> A bald head. The time is the hair. It doesn't quite fit. It never does.</p>`;
+    this.hEl = $('.tp-h', root); this.mEl = $('.tp-m', root); this.sEl = $('.tp-s', root);
+    this.hair = $('.tp-hair', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    flash(this.hEl, p2(d.getHours())); flash(this.mEl, p2(d.getMinutes())); flash(this.sEl, p2(sec));
+    const tilt = Math.sin(sec * 0.3) * 3;
+    this.hair.style.transform = `rotate(${tilt.toFixed(1)}deg)`;
+  }
+};
+
+/* ======================================================================
+   22  TIME IS PRECIOUS
+   A jewel/auction display. Hours as carats, minutes as appraisal value,
+   seconds as sparkle/brilliance rating.
+   ====================================================================== */
+const precious = {
+  id: 'precious', series: 5, title: 'Time is precious', desc: 'Hours as carats. Minutes as appraisal. Seconds sparkle.',
+  preview(d) { return `${d.getHours()} CARAT\nLOT ${p2(d.getMinutes())}`; },
+  mount(root) {
+    root.className = 'clk prc';
+    root.innerHTML = `<div class="pr-case">
+      <div class="pr-head"><span class="pr-lot"></span><span class="pr-clk"></span></div>
+      <div class="pr-gem">
+        <div class="pr-jewel"><span class="pr-facet"></span></div>
+      </div>
+      <div class="pr-specs">
+        <div class="pr-row"><span class="pr-k">CARAT</span><span class="pr-v pr-ct"></span></div>
+        <div class="pr-row"><span class="pr-k">APPRAISAL</span><span class="pr-v pr-ap"></span></div>
+        <div class="pr-row"><span class="pr-k">BRILLIANCE</span><span class="pr-v pr-br"></span></div>
+        <div class="pr-row pr-est"><span class="pr-k">ESTIMATE</span><span class="pr-v pr-est-v"></span></div>
+      </div>
+      <div class="pr-bar"><i></i></div>
+    </div>
+    <p class="caption"><b>Time is precious.</b> This moment, authenticated and appraised. Hours are carats, minutes set the value, seconds add the sparkle. Handle with reverence.</p>`;
+    this.lot = $('.pr-lot', root); this.clk = $('.pr-clk', root);
+    this.ct = $('.pr-ct', root); this.ap = $('.pr-ap', root); this.br = $('.pr-br', root);
+    this.est = $('.pr-est-v', root); this.bar = $('.pr-bar i', root);
+    this.facet = $('.pr-facet', root); this.jewel = $('.pr-jewel', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours(), M = d.getMinutes();
+    this.lot.textContent = `LOT ${p2(H)}${p2(M)}`;
+    this.clk.textContent = hms(d);
+    this.ct.textContent = `${H || 24} ct`;
+    this.ap.textContent = `${(M * 1000 + sec * 16).toLocaleString()} units`;
+    const brill = ['FAINT', 'WEAK', 'FAIR', 'GOOD', 'VERY GOOD', 'EXCELLENT'][Math.floor(sec / 10)];
+    this.br.textContent = brill;
+    const total = H * 3600 + M * 60 + sec;
+    this.est.textContent = total.toLocaleString();
+    this.bar.style.width = (sec / 60 * 100).toFixed(2) + '%';
+    const sparkle = 0.5 + 0.5 * Math.sin(sec * Math.PI / 5);
+    this.facet.style.opacity = sparkle.toFixed(2);
+    this.jewel.style.transform = `rotate(${(sec * 6).toFixed(0)}deg)`;
+  }
+};
+
+/* ======================================================================
+   23  TIME ON OUR HANDS
+   Hands literally: two hands counting hours (fingers up to 12) and minutes.
+   Shows exact digits alongside the gesture representation.
+   ====================================================================== */
+const FINGER_HOUR = ['✊','☝️','✌️','🤟','🖖','🖐️','🤙','🤘','🤞','👌','👍','👆','🙌'];
+const FINGER_MIN_L = ['✊','☝️','✌️','🤟','🖖','🖐️'];
+const FINGER_MIN_R = ['✊','☝️','✌️','🤟','🖖','🖐️'];
+const hands = {
+  id: 'hands', series: 5, title: 'Time on our hands', desc: 'Fingers count the hours. Literally.',
+  preview(d) { const h12 = d.getHours() % 12 || 12; return `${FINGER_HOUR[h12]}\n${p2(d.getHours())}:${p2(d.getMinutes())}`; },
+  mount(root) {
+    root.className = 'clk hnd';
+    root.innerHTML = `<div class="hn-main">
+      <div class="hn-block">
+        <div class="hn-k">HOURS</div>
+        <div class="hn-hands hn-hr"></div>
+        <div class="hn-dig hn-hd"></div>
+      </div>
+      <div class="hn-sep">:</div>
+      <div class="hn-block">
+        <div class="hn-k">MINUTES</div>
+        <div class="hn-hands hn-mn"></div>
+        <div class="hn-dig hn-md"></div>
+      </div>
+      <div class="hn-sep hn-sep2">:</div>
+      <div class="hn-block hn-sec-block">
+        <div class="hn-k">SECONDS</div>
+        <div class="hn-dig hn-sd"></div>
+      </div>
+    </div>
+    <div class="hn-time"></div>
+    <p class="caption"><b>Time on our hands.</b> We always have it on our hands. Here it is: fingers counting hours, hands counting minutes. The time is in your hands.</p>`;
+    this.hr = $('.hn-hr', root); this.hd = $('.hn-hd', root);
+    this.mn = $('.hn-mn', root); this.md = $('.hn-md', root);
+    this.sd = $('.hn-sd', root); this.time = $('.hn-time', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours(), M = d.getMinutes();
+    const h12 = H % 12 || 12;
+    this.hr.textContent = FINGER_HOUR[h12];
+    this.hd.textContent = p2(H);
+    const tenM = Math.floor(M / 10), oneM = M % 10;
+    const minHands = (FINGER_MIN_L[Math.min(tenM, 5)] || '🖐️') + (FINGER_MIN_R[Math.min(oneM, 5)] || '🖐️');
+    this.mn.textContent = minHands;
+    this.md.textContent = p2(M);
+    this.sd.textContent = p2(sec);
+    this.time.textContent = hms(d);
+  }
+};
+
+/* ======================================================================
+   24  TIME CRISIS
+   An arcade/alert crisis console. Status escalates through the minute,
+   resets at :00. Shows exact time prominently.
+   ====================================================================== */
+const CRISIS_LEVELS = [
+  { pct: 0, level: 'ALL CLEAR', cls: 'clear' },
+  { pct: 10, level: 'ADVISORY', cls: 'advisory' },
+  { pct: 25, level: 'WATCH', cls: 'watch' },
+  { pct: 50, level: 'WARNING', cls: 'warning' },
+  { pct: 75, level: 'ALERT', cls: 'alert' },
+  { pct: 90, level: 'CRITICAL', cls: 'critical' },
+  { pct: 98, level: 'CRISIS', cls: 'crisis' }
+];
+function getCrisisLevel(sec) {
+  const pct = (sec / 60) * 100;
+  for (let i = CRISIS_LEVELS.length - 1; i >= 0; i--) {
+    if (pct >= CRISIS_LEVELS[i].pct) return CRISIS_LEVELS[i];
+  }
+  return CRISIS_LEVELS[0];
+}
+const crisis = {
+  id: 'crisis', series: 5, title: 'Time crisis', desc: 'Calm at :00. Crisis by :59. Resets every minute.',
+  preview(d) { const lv = getCrisisLevel(d.getSeconds()); return `${lv.level}\n${hm(d)}`; },
+  mount(root) {
+    root.className = 'clk crs';
+    root.innerHTML = `<div class="cr-console">
+      <div class="cr-head"><span class="cr-sys">CRISIS MONITOR</span><span class="cr-clk"></span></div>
+      <div class="cr-display">
+        <div class="cr-level"></div>
+        <div class="cr-time"></div>
+        <div class="cr-countdown"></div>
+      </div>
+      <div class="cr-meters">
+        <div class="cr-meter"><div class="cr-mk">THREAT</div><div class="cr-bar"><i></i></div></div>
+        <div class="cr-meter"><div class="cr-mk">URGENCY</div><div class="cr-bar cr-urg"><i></i></div></div>
+      </div>
+      <div class="cr-status">
+        <span class="cr-led"></span>
+        <span class="cr-stat-text">MONITORING</span>
+      </div>
+    </div>
+    <p class="caption"><b>Time crisis.</b> Every minute starts calm. Every minute ends in crisis. The threat builds, the countdown runs, then at :00 it all resets. The only constant is the loop.</p>`;
+    this.clk = $('.cr-clk', root); this.level = $('.cr-level', root);
+    this.time = $('.cr-time', root); this.countdown = $('.cr-countdown', root);
+    this.bar = $('.cr-bar i', root); this.urg = $('.cr-urg i', root);
+    this.led = $('.cr-led', root); this.statText = $('.cr-stat-text', root);
+    this.console = $('.cr-console', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const lv = getCrisisLevel(sec);
+    this.console.dataset.level = lv.cls;
+    this.level.textContent = lv.level;
+    this.level.className = 'cr-level cr-' + lv.cls;
+    this.time.textContent = hms(d);
+    this.clk.textContent = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    const left = 60 - sec;
+    this.countdown.textContent = `RESET IN ${left}s`;
+    const pct = sec / 60 * 100;
+    this.bar.style.width = pct.toFixed(2) + '%';
+    this.urg.style.width = Math.min(100, pct * 1.5).toFixed(2) + '%';
+    const pulse = 0.3 + 0.7 * Math.abs(Math.sin(sec * Math.PI / (lv.cls === 'crisis' ? 2 : lv.cls === 'critical' ? 3 : 5)));
+    this.led.style.opacity = pulse.toFixed(2);
+    this.statText.textContent = sec < 5 ? 'RESET' : 'MONITORING';
+  }
+};
+
+/* ======================================================================
+   25  TIME TO GO
+   A departures board. The next "departure" is the next hour.
+   Countdown to go, exact time prominent.
+   ====================================================================== */
+const togo = {
+  id: 'go', series: 5, title: 'Time to go', desc: 'Next departure: the next hour. Countdown to go.',
+  preview(d) {
+    const nextH = (d.getHours() + 1) % 24;
+    const left = 60 - d.getMinutes();
+    return `${p2(nextH)}:00\n${left} MIN`;
+  },
+  mount(root) {
+    root.className = 'clk tgo';
+    root.innerHTML = `<div class="tg-board">
+      <div class="tg-head"><span>DEPARTURES</span><span class="tg-clk"></span></div>
+      <div class="tg-row tg-next">
+        <span class="tg-dest">NEXT HOUR</span>
+        <span class="tg-time-col tg-dep"></span>
+        <span class="tg-status">ON TIME</span>
+      </div>
+      <div class="tg-row tg-current">
+        <span class="tg-dest">NOW</span>
+        <span class="tg-time-col tg-now"></span>
+        <span class="tg-status tg-boarding">BOARDING</span>
+      </div>
+      <div class="tg-countdown">
+        <div class="tg-cd-label">TIME TO GO</div>
+        <div class="tg-cd-val"><span class="tg-min"></span>:<span class="tg-sec"></span></div>
+      </div>
+      <div class="tg-bar"><i></i></div>
+      <div class="tg-later">
+        <div class="tg-lrow"><span>+2</span><span class="tg-l2"></span></div>
+        <div class="tg-lrow"><span>+3</span><span class="tg-l3"></span></div>
+        <div class="tg-lrow"><span>+4</span><span class="tg-l4"></span></div>
+      </div>
+    </div>
+    <p class="caption"><b>Time to go.</b> A departures board for the hours. The next one leaves at :00. The countdown runs. You're always boarding.</p>`;
+    this.clk = $('.tg-clk', root); this.dep = $('.tg-dep', root);
+    this.now = $('.tg-now', root); this.minEl = $('.tg-min', root);
+    this.secEl = $('.tg-sec', root); this.bar = $('.tg-bar i', root);
+    this.l2 = $('.tg-l2', root); this.l3 = $('.tg-l3', root); this.l4 = $('.tg-l4', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours(), M = d.getMinutes();
+    const nextH = (H + 1) % 24;
+    this.clk.textContent = hms(d);
+    this.dep.textContent = `${p2(nextH)}:00`;
+    this.now.textContent = `${p2(H)}:${p2(M)}`;
+    const leftM = 59 - M, leftS = 60 - sec;
+    const totalLeft = leftM * 60 + (leftS === 60 ? 0 : leftS);
+    this.minEl.textContent = p2(Math.floor(totalLeft / 60));
+    this.secEl.textContent = p2(totalLeft % 60);
+    const pct = ((M * 60 + sec) / 3600) * 100;
+    this.bar.style.width = pct.toFixed(2) + '%';
+    this.l2.textContent = `${p2((H + 2) % 24)}:00`;
+    this.l3.textContent = `${p2((H + 3) % 24)}:00`;
+    this.l4.textContent = `${p2((H + 4) % 24)}:00`;
+  }
+};
+
+/* ======================================================================
    SHELL
    ====================================================================== */
-const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime, orama, half, baked, surprise, spent];
+const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime, orama, half, baked, surprise, spent, toupee, precious, hands, crisis, togo];
 ALL.forEach((c, i) => { c.n = i + 1; c.series = c.series || 1; });
 const only = parseInt(params.get('series'), 10);
 const CLOCKS = only ? ALL.filter(c => c.series === only) : ALL;
@@ -1105,7 +1388,7 @@ const sg = () => { const e = h('div', 'sg'); grid.appendChild(e); return e; };
 if (only) {
   const g = sg(); CLOCKS.forEach(c => g.appendChild(mkTile(c)));
 } else {
-  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3), s4 = ALL.filter(c => c.series === 4);
+  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3), s4 = ALL.filter(c => c.series === 4), s5 = ALL.filter(c => c.series === 5);
   grid.appendChild(serHead(1, 'Uneven, framed, coded, frozen, spoken'));
   let g = sg(); s1.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s1[0], 'Wall mode · 01', 1, 5, '&series=1', 'Series 01 in turn, no controls. For the Raspberry Pi.'));
@@ -1118,8 +1401,11 @@ if (only) {
   grid.appendChild(serHead(4, 'Widescreen, halves, oven, surprise, ledger'));
   g = sg(); s4.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s4[0], 'Wall mode · 04', 16, 20, '&series=4', 'Series 04 in turn, no controls. For the Raspberry Pi.'));
+  grid.appendChild(serHead(5, 'Hairpiece, jewel, gesture, alert, departure'));
+  g = sg(); s5.forEach(c => g.appendChild(mkTile(c)));
+  g.appendChild(wallTile(s5[0], 'Wall mode · 05', 21, 25, '&series=5', 'Series 05 in turn, no controls. For the Raspberry Pi.'));
   g = sg(); g.classList.add('one');
-  const all = wallTile(ALL[0], 'Wall mode · all twenty', 1, 20, '', 'All series in turn, every 60 seconds.');
+  const all = wallTile(ALL[0], 'Wall mode · all twenty-five', 1, 25, '', 'All series in turn, every 60 seconds.');
   all.classList.add('wide'); g.appendChild(all);
 }
 
