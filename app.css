@@ -721,3 +721,39 @@ body.kiosk .ti-foot:hover .ti-switcher,body.kiosk .ti-foot:active .ti-switcher{o
   .ti-dm .ti-char i{width:clamp(4px,1vh,8px);height:clamp(4px,1vh,8px)}
   .ti-yr .ti-char i{width:clamp(3px,0.8vh,6px);height:clamp(3px,0.8vh,6px)}
 }
+
+/* Model 3 specific - uniform 3×5 tiles with full day spelling */
+.ti-m3{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(4px,1vh,12px);width:100%;max-width:100%;overflow:hidden}
+.ti-m3-row{display:flex;justify-content:center;align-items:center}
+.ti-m3-pair{display:flex;gap:clamp(2px,0.4vw,6px)}
+.ti-m3-quad{display:flex;gap:clamp(2px,0.4vw,6px)}
+.ti-row-hhmm,.ti-row-ssms,.ti-row-ddmm{gap:clamp(8px,2vw,24px)}
+.ti-row-yyyy{justify-content:center}
+.ti-m3-digit{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1px,0.2vw,2px)}
+.ti-m3-digit i{--tile:clamp(6px,min(3.2vw,4.5vh),22px);width:var(--tile);height:var(--tile);background:var(--faint);border-radius:0}
+.ti-m3-digit i.on{background:var(--fg)}
+.ti-m3-digit i.ti-flip{animation:ti-flip .2s cubic-bezier(.2,.7,.2,1)}
+@keyframes ti-flip{0%{transform:scale(1)}50%{transform:scale(0)}100%{transform:scale(1)}}
+
+/* M3 day band - scaled mosaic for full day name */
+.ti-row-day{width:100%;justify-content:center;padding:clamp(2px,0.6vh,8px) 0}
+.ti-day-band{display:flex;justify-content:center;gap:clamp(1px,0.3vw,3px)}
+.ti-m3-letter{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(1px,0.15vw,2px)}
+.ti-m3-letter i{--ltile:clamp(3px,min(1.4vw,2.2vh),10px);width:var(--ltile);height:var(--ltile);background:var(--faint);border-radius:0}
+.ti-m3-letter i.on{background:var(--accent)}
+.ti-m3-letter i.ti-flip{animation:ti-flip .2s cubic-bezier(.2,.7,.2,1)}
+
+/* M3 responsive adjustments */
+@media (max-width:400px){
+  .ti-m3-digit i{--tile:clamp(5px,min(4vw,3.8vh),18px)}
+  .ti-m3-letter i{--ltile:clamp(2px,min(1.6vw,1.8vh),7px)}
+  .ti-m3{gap:clamp(2px,0.8vh,8px)}
+}
+@media (min-width:1000px){
+  .ti-m3-digit i{--tile:clamp(10px,min(2.8vw,5.5vh),28px)}
+  .ti-m3-letter i{--ltile:clamp(5px,min(1.2vw,2.6vh),14px)}
+}
+@media (min-aspect-ratio:21/9){
+  .ti-m3{flex-direction:row;flex-wrap:wrap;gap:clamp(6px,1.5vh,16px)}
+  .ti-m3-row{flex:0 0 auto}
+}

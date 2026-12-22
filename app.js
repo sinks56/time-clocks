@@ -1652,20 +1652,51 @@ const TILE_FONT = {
 };
 
 const DAYS_SHORT = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const DAY_NAMES_FULL = ['SUNDAY','MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY'];
 const MONTHS_SHORT_T = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
 
+const LETTER_PATTERNS_M3 = {
+  'A': [[0,1,0],[1,0,1],[1,1,1],[1,0,1],[1,0,1]],
+  'B': [[1,1,0],[1,0,1],[1,1,0],[1,0,1],[1,1,0]],
+  'C': [[0,1,1],[1,0,0],[1,0,0],[1,0,0],[0,1,1]],
+  'D': [[1,1,0],[1,0,1],[1,0,1],[1,0,1],[1,1,0]],
+  'E': [[1,1,1],[1,0,0],[1,1,0],[1,0,0],[1,1,1]],
+  'F': [[1,1,1],[1,0,0],[1,1,0],[1,0,0],[1,0,0]],
+  'G': [[0,1,1],[1,0,0],[1,0,1],[1,0,1],[0,1,1]],
+  'H': [[1,0,1],[1,0,1],[1,1,1],[1,0,1],[1,0,1]],
+  'I': [[1,1,1],[0,1,0],[0,1,0],[0,1,0],[1,1,1]],
+  'J': [[0,0,1],[0,0,1],[0,0,1],[1,0,1],[0,1,0]],
+  'K': [[1,0,1],[1,0,1],[1,1,0],[1,0,1],[1,0,1]],
+  'L': [[1,0,0],[1,0,0],[1,0,0],[1,0,0],[1,1,1]],
+  'M': [[1,0,1],[1,1,1],[1,0,1],[1,0,1],[1,0,1]],
+  'N': [[1,0,1],[1,1,1],[1,1,1],[1,0,1],[1,0,1]],
+  'O': [[0,1,0],[1,0,1],[1,0,1],[1,0,1],[0,1,0]],
+  'P': [[1,1,0],[1,0,1],[1,1,0],[1,0,0],[1,0,0]],
+  'Q': [[0,1,0],[1,0,1],[1,0,1],[1,1,1],[0,1,1]],
+  'R': [[1,1,0],[1,0,1],[1,1,0],[1,0,1],[1,0,1]],
+  'S': [[0,1,1],[1,0,0],[0,1,0],[0,0,1],[1,1,0]],
+  'T': [[1,1,1],[0,1,0],[0,1,0],[0,1,0],[0,1,0]],
+  'U': [[1,0,1],[1,0,1],[1,0,1],[1,0,1],[0,1,1]],
+  'V': [[1,0,1],[1,0,1],[1,0,1],[1,0,1],[0,1,0]],
+  'W': [[1,0,1],[1,0,1],[1,0,1],[1,1,1],[1,0,1]],
+  'X': [[1,0,1],[1,0,1],[0,1,0],[1,0,1],[1,0,1]],
+  'Y': [[1,0,1],[1,0,1],[0,1,0],[0,1,0],[0,1,0]],
+  'Z': [[1,1,1],[0,0,1],[0,1,0],[1,0,0],[1,1,1]]
+};
+
 function getTileModel() {
-  const p = new URLSearchParams(location.search);
+  const hashQ = location.hash.includes('?') ? location.hash.split('?')[1] : '';
+  const p = new URLSearchParams(location.search + '&' + hashQ);
   const m = p.get('m');
   if (m === '1') return 1;
   if (m === '2') return 2;
-  return 2;
+  if (m === '3') return 3;
+  return 3;
 }
 
 function setTileModel(model) {
-  const url = new URL(location.href);
-  url.searchParams.set('m', model);
-  history.replaceState(null, '', url.toString());
+  const baseHash = location.hash.split('?')[0];
+  history.replaceState(null, '', location.pathname + location.search + baseHash + '?m=' + model);
 }
 
 function createTileGrid(char, cols = 5, rows = 7) {
@@ -1731,32 +1762,36 @@ function renderTileString(str, container, prevStates, animDur, differential) {
 }
 
 const tiles = {
-  id: 'tiles', series: 6, title: 'Tile expansion', desc: 'M1: all tiles animate. M2: differential, 4 per line, date mosaic.',
+  id: 'tiles', series: 6, title: 'Tile expansion', desc: 'M1: all tiles animate. M2: differential. M3: uniform 3×5 with full day.',
   preview(d) { return `${p2(d.getHours())}:${p2(d.getMinutes())}\n■ ■ ■`; },
   mount(root) {
     this.model = getTileModel();
-    root.className = 'clk til';
+    root.className = 'clk til til-m' + this.model;
     root.dataset.model = this.model;
     this.root = root;
     this.prevHM = null; this.prevSS = null; this.prevMS = null;
     this.prevDay = null; this.prevDateMonth = null; this.prevYear = null;
+    this.m3State = {};
     if (this.model === 1) this.mountM1(root);
-    else this.mountM2(root);
+    else if (this.model === 2) this.mountM2(root);
+    else this.mountM3(root);
   },
   mountM1(root) {
+    root.className = 'clk til til-m1';
     root.innerHTML = `<div class="ti-m1">
       <div class="ti-grid"></div>
       <div class="ti-time"></div>
     </div>
     <div class="ti-foot">
-      <div class="ti-switcher"><button class="ti-btn ti-m1-btn active" data-m="1">M1</button><button class="ti-btn ti-m2-btn" data-m="2">M2</button></div>
-      <p class="caption"><b>Tile expansion.</b> Model 1: Every tile re-expands each second. The grid builds the digits. The digits build the moment.</p>
+      <div class="ti-switcher"><button class="ti-btn active" data-m="1">M1</button><button class="ti-btn" data-m="2">M2</button><button class="ti-btn" data-m="3">M3</button></div>
+      <p class="caption"><b>Tile expansion · M1.</b> Every tile re-expands each second. The grid builds the digits.</p>
     </div>`;
     this.grid = $('.ti-grid', root); this.timeEl = $('.ti-time', root);
     this.bindSwitcher(root);
     this.lastT = '';
   },
   mountM2(root) {
+    root.className = 'clk til til-m2';
     root.innerHTML = `<div class="ti-m2">
       <div class="ti-time">
         <div class="ti-row ti-hm"></div>
@@ -1769,14 +1804,35 @@ const tiles = {
       </div>
     </div>
     <div class="ti-foot">
-      <div class="ti-switcher"><button class="ti-btn ti-m1-btn" data-m="1">M1</button><button class="ti-btn ti-m2-btn active" data-m="2">M2</button></div>
-      <p class="caption"><b>Tile expansion.</b> Model 2: Only tiles that change state animate. Hours, minutes, seconds, and centiseconds in differential mosaics.</p>
+      <div class="ti-switcher"><button class="ti-btn" data-m="1">M1</button><button class="ti-btn active" data-m="2">M2</button><button class="ti-btn" data-m="3">M3</button></div>
+      <p class="caption"><b>Tile expansion · M2.</b> Differential updates: only tiles that change state animate.</p>
     </div>`;
     this.hmEl = $('.ti-hm', root);
     this.ssmsEl = $('.ti-ssms', root);
     this.dayEl = $('.ti-day', root);
     this.dmEl = $('.ti-dm', root);
     this.yrEl = $('.ti-yr', root);
+    this.bindSwitcher(root);
+  },
+  mountM3(root) {
+    root.className = 'clk til til-m3';
+    root.innerHTML = `<div class="ti-m3">
+      <div class="ti-m3-row ti-row-hhmm"><div class="ti-m3-pair ti-hh"></div><div class="ti-m3-pair ti-mm"></div></div>
+      <div class="ti-m3-row ti-row-ssms"><div class="ti-m3-pair ti-ss"></div><div class="ti-m3-pair ti-ms"></div></div>
+      <div class="ti-m3-row ti-row-day"><div class="ti-day-band"></div></div>
+      <div class="ti-m3-row ti-row-ddmm"><div class="ti-m3-pair ti-dd"></div><div class="ti-m3-pair ti-mo"></div></div>
+      <div class="ti-m3-row ti-row-yyyy"><div class="ti-m3-quad ti-yy"></div></div>
+    </div>
+    <div class="ti-foot">
+      <div class="ti-switcher"><button class="ti-btn" data-m="1">M1</button><button class="ti-btn" data-m="2">M2</button><button class="ti-btn active" data-m="3">M3</button></div>
+      <p class="caption"><b>Tile expansion · M3.</b> Uniform 3×5 tiles for all digits. Full day spelling as mosaic. 2-digit month.</p>
+    </div>`;
+    this.m3hh = $('.ti-hh', root); this.m3mm = $('.ti-mm', root);
+    this.m3ss = $('.ti-ss', root); this.m3ms = $('.ti-ms', root);
+    this.m3day = $('.ti-day-band', root);
+    this.m3dd = $('.ti-dd', root); this.m3mo = $('.ti-mo', root);
+    this.m3yy = $('.ti-yy', root);
+    this.m3State = {};
     this.bindSwitcher(root);
   },
   bindSwitcher(root) {
@@ -1790,10 +1846,11 @@ const tiles = {
           setTileModel(m);
           this.prevHM = null; this.prevSS = null; this.prevMS = null;
           this.prevDay = null; this.prevDateMonth = null; this.prevYear = null;
-          this.lastT = '';
+          this.lastT = ''; this.m3State = {};
           root.dataset.model = m;
           if (m === 1) this.mountM1(root);
-          else this.mountM2(root);
+          else if (m === 2) this.mountM2(root);
+          else this.mountM3(root);
         }
       });
     });
@@ -1801,8 +1858,10 @@ const tiles = {
       if (curIdx < 0 || CLOCKS[curIdx] !== tiles) return;
       if (e.key === '1' || e.key === '[') {
         if (this.model !== 1) { this.model = 1; setTileModel(1); root.dataset.model = 1; this.mountM1(root); }
-      } else if (e.key === '2' || e.key === ']') {
+      } else if (e.key === '2') {
         if (this.model !== 2) { this.model = 2; setTileModel(2); root.dataset.model = 2; this.mountM2(root); }
+      } else if (e.key === '3' || e.key === ']') {
+        if (this.model !== 3) { this.model = 3; setTileModel(3); root.dataset.model = 3; this.mountM3(root); }
       }
     };
     window.addEventListener('keydown', this._keyHandler);
@@ -1812,7 +1871,8 @@ const tiles = {
   },
   frame(d) {
     if (this.model === 1) this.frameM1(d);
-    else this.frameM2(d);
+    else if (this.model === 2) this.frameM2(d);
+    else this.frameM3(d);
   },
   frameM1(d) {
     const t = hms(d);
@@ -1860,6 +1920,89 @@ const tiles = {
       this.lastYr = yr;
       this.prevYear = renderTileString(yr, this.yrEl, this.prevYear, 180, true);
     }
+  },
+  frameM3(d) {
+    const hh = p2(d.getHours()), mm = p2(d.getMinutes()), ss = p2(d.getSeconds());
+    const ms = p2(Math.floor(d.getMilliseconds() / 10));
+    const dayName = DAY_NAMES_FULL[d.getDay()];
+    const dd = p2(d.getDate()), mo = p2(d.getMonth() + 1), yy = String(d.getFullYear());
+    this.renderM3Pair(this.m3hh, 'hh', hh);
+    this.renderM3Pair(this.m3mm, 'mm', mm);
+    this.renderM3Pair(this.m3ss, 'ss', ss);
+    this.renderM3Pair(this.m3ms, 'ms', ms);
+    this.renderM3Day(this.m3day, dayName);
+    this.renderM3Pair(this.m3dd, 'dd', dd);
+    this.renderM3Pair(this.m3mo, 'mo', mo);
+    this.renderM3Quad(this.m3yy, 'yy', yy);
+  },
+  renderM3Pair(container, key, val) {
+    const prev = this.m3State[key] || '';
+    if (prev === val && container.children.length) return;
+    this.m3State[key] = val;
+    const prevChars = prev.split('');
+    const chars = val.split('');
+    let html = '';
+    chars.forEach((ch, ci) => {
+      const pat = DIGIT_PATTERNS_M1[ch] || DIGIT_PATTERNS_M1['0'];
+      const prevPat = DIGIT_PATTERNS_M1[prevChars[ci]] || null;
+      html += '<div class="ti-m3-digit">';
+      pat.forEach((row, ri) => {
+        row.forEach((on, ti) => {
+          const prevOn = prevPat ? prevPat[ri][ti] : null;
+          const changed = prevOn !== on;
+          const anim = changed ? ' ti-flip' : '';
+          html += `<i class="${on ? 'on' : ''}${anim}"></i>`;
+        });
+      });
+      html += '</div>';
+    });
+    container.innerHTML = html;
+  },
+  renderM3Quad(container, key, val) {
+    const prev = this.m3State[key] || '';
+    if (prev === val && container.children.length) return;
+    this.m3State[key] = val;
+    const prevChars = prev.split('');
+    const chars = val.split('');
+    let html = '';
+    chars.forEach((ch, ci) => {
+      const pat = DIGIT_PATTERNS_M1[ch] || DIGIT_PATTERNS_M1['0'];
+      const prevPat = DIGIT_PATTERNS_M1[prevChars[ci]] || null;
+      html += '<div class="ti-m3-digit">';
+      pat.forEach((row, ri) => {
+        row.forEach((on, ti) => {
+          const prevOn = prevPat ? prevPat[ri][ti] : null;
+          const changed = prevOn !== on;
+          const anim = changed ? ' ti-flip' : '';
+          html += `<i class="${on ? 'on' : ''}${anim}"></i>`;
+        });
+      });
+      html += '</div>';
+    });
+    container.innerHTML = html;
+  },
+  renderM3Day(container, dayName) {
+    const prevDay = this.m3State.day || '';
+    if (prevDay === dayName && container.children.length) return;
+    this.m3State.day = dayName;
+    const prevLetters = prevDay.split('');
+    const letters = dayName.split('');
+    let html = '';
+    letters.forEach((ch, ci) => {
+      const pat = LETTER_PATTERNS_M3[ch] || LETTER_PATTERNS_M3['A'];
+      const prevPat = LETTER_PATTERNS_M3[prevLetters[ci]] || null;
+      html += '<div class="ti-m3-letter">';
+      pat.forEach((row, ri) => {
+        row.forEach((on, ti) => {
+          const prevOn = prevPat ? prevPat[ri][ti] : null;
+          const changed = prevOn !== on;
+          const anim = changed ? ' ti-flip' : '';
+          html += `<i class="${on ? 'on' : ''}${anim}"></i>`;
+        });
+      });
+      html += '</div>';
+    });
+    container.innerHTML = html;
   }
 };
 
@@ -1929,7 +2072,7 @@ function show(idx, dir = 0) {
 }
 
 function route() {
-  const id = location.hash.replace(/^#\/?/, '');
+  const id = location.hash.replace(/^#\/?/, '').split('?')[0];
   const idx = CLOCKS.findIndex(c => c.id === id);
   if (idx < 0) {
     if (cur && cur.unmount) cur.unmount();
