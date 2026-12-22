@@ -1593,10 +1593,11 @@ const destiny = {
 
 /* ======================================================================
    30  TILE EXPANSION
-   Time built from a grid of tiles that expand/grow to form digits.
-   Each digit is composed of expanding tiles in a 3x5 grid.
+   Time rendered as a grid of crisp square tiles. Model 1 re-animates all
+   tiles each second; Model 2 uses differential updates (only changing tiles
+   animate), 4 digits per line (HH MM / SS MS), and a 3-row date mosaic.
    ====================================================================== */
-const DIGIT_PATTERNS = {
+const DIGIT_PATTERNS_M1 = {
   '0': [[1,1,1],[1,0,1],[1,0,1],[1,0,1],[1,1,1]],
   '1': [[0,1,0],[1,1,0],[0,1,0],[0,1,0],[1,1,1]],
   '2': [[1,1,1],[0,0,1],[1,1,1],[1,0,0],[1,1,1]],
@@ -1609,26 +1610,219 @@ const DIGIT_PATTERNS = {
   '9': [[1,1,1],[1,0,1],[1,1,1],[0,0,1],[1,1,1]],
   ':': [[0],[1],[0],[1],[0]]
 };
+
+const TILE_FONT = {
+  '0': [0b01110,0b10001,0b10011,0b10101,0b11001,0b10001,0b01110],
+  '1': [0b00100,0b01100,0b00100,0b00100,0b00100,0b00100,0b01110],
+  '2': [0b01110,0b10001,0b00001,0b00110,0b01000,0b10000,0b11111],
+  '3': [0b01110,0b10001,0b00001,0b00110,0b00001,0b10001,0b01110],
+  '4': [0b00010,0b00110,0b01010,0b10010,0b11111,0b00010,0b00010],
+  '5': [0b11111,0b10000,0b11110,0b00001,0b00001,0b10001,0b01110],
+  '6': [0b00110,0b01000,0b10000,0b11110,0b10001,0b10001,0b01110],
+  '7': [0b11111,0b00001,0b00010,0b00100,0b01000,0b01000,0b01000],
+  '8': [0b01110,0b10001,0b10001,0b01110,0b10001,0b10001,0b01110],
+  '9': [0b01110,0b10001,0b10001,0b01111,0b00001,0b00010,0b01100],
+  'A': [0b01110,0b10001,0b10001,0b11111,0b10001,0b10001,0b10001],
+  'B': [0b11110,0b10001,0b10001,0b11110,0b10001,0b10001,0b11110],
+  'C': [0b01110,0b10001,0b10000,0b10000,0b10000,0b10001,0b01110],
+  'D': [0b11110,0b10001,0b10001,0b10001,0b10001,0b10001,0b11110],
+  'E': [0b11111,0b10000,0b10000,0b11110,0b10000,0b10000,0b11111],
+  'F': [0b11111,0b10000,0b10000,0b11110,0b10000,0b10000,0b10000],
+  'G': [0b01110,0b10001,0b10000,0b10111,0b10001,0b10001,0b01110],
+  'H': [0b10001,0b10001,0b10001,0b11111,0b10001,0b10001,0b10001],
+  'I': [0b01110,0b00100,0b00100,0b00100,0b00100,0b00100,0b01110],
+  'J': [0b00111,0b00010,0b00010,0b00010,0b00010,0b10010,0b01100],
+  'K': [0b10001,0b10010,0b10100,0b11000,0b10100,0b10010,0b10001],
+  'L': [0b10000,0b10000,0b10000,0b10000,0b10000,0b10000,0b11111],
+  'M': [0b10001,0b11011,0b10101,0b10101,0b10001,0b10001,0b10001],
+  'N': [0b10001,0b11001,0b10101,0b10011,0b10001,0b10001,0b10001],
+  'O': [0b01110,0b10001,0b10001,0b10001,0b10001,0b10001,0b01110],
+  'P': [0b11110,0b10001,0b10001,0b11110,0b10000,0b10000,0b10000],
+  'Q': [0b01110,0b10001,0b10001,0b10001,0b10101,0b10010,0b01101],
+  'R': [0b11110,0b10001,0b10001,0b11110,0b10100,0b10010,0b10001],
+  'S': [0b01110,0b10001,0b10000,0b01110,0b00001,0b10001,0b01110],
+  'T': [0b11111,0b00100,0b00100,0b00100,0b00100,0b00100,0b00100],
+  'U': [0b10001,0b10001,0b10001,0b10001,0b10001,0b10001,0b01110],
+  'V': [0b10001,0b10001,0b10001,0b10001,0b10001,0b01010,0b00100],
+  'W': [0b10001,0b10001,0b10001,0b10101,0b10101,0b11011,0b10001],
+  'X': [0b10001,0b10001,0b01010,0b00100,0b01010,0b10001,0b10001],
+  'Y': [0b10001,0b10001,0b01010,0b00100,0b00100,0b00100,0b00100],
+  'Z': [0b11111,0b00001,0b00010,0b00100,0b01000,0b10000,0b11111],
+  ' ': [0b00000,0b00000,0b00000,0b00000,0b00000,0b00000,0b00000],
+};
+
+const DAYS_SHORT = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+const MONTHS_SHORT_T = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+
+function getTileModel() {
+  const p = new URLSearchParams(location.search);
+  const m = p.get('m');
+  if (m === '1') return 1;
+  if (m === '2') return 2;
+  return 2;
+}
+
+function setTileModel(model) {
+  const url = new URL(location.href);
+  url.searchParams.set('m', model);
+  history.replaceState(null, '', url.toString());
+}
+
+function createTileGrid(char, cols = 5, rows = 7) {
+  const pattern = TILE_FONT[char] || TILE_FONT[' '];
+  const grid = [];
+  for (let r = 0; r < rows; r++) {
+    const row = [];
+    for (let c = cols - 1; c >= 0; c--) {
+      row.push((pattern[r] >> c) & 1);
+    }
+    grid.push(row);
+  }
+  return grid;
+}
+
+function renderTileChar(char, container, prevState, animDur, differential) {
+  const grid = createTileGrid(char);
+  const cols = 5, rows = 7;
+  if (!container.children.length) {
+    container.innerHTML = '';
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const tile = document.createElement('i');
+        container.appendChild(tile);
+      }
+    }
+  }
+  const tiles = container.children;
+  const newState = [];
+  for (let r = 0; r < rows; r++) {
+    for (let c = 0; c < cols; c++) {
+      const idx = r * cols + c;
+      const on = grid[r][c];
+      newState.push(on);
+      const tile = tiles[idx];
+      const wasOn = prevState ? prevState[idx] : -1;
+      if (differential && wasOn === on) continue;
+      tile.className = on ? 'on' : '';
+      if (on && animDur) {
+        tile.style.animation = 'none';
+        tile.offsetHeight;
+        tile.style.animation = `tile-pop ${animDur}ms cubic-bezier(.2,.7,.2,1) forwards`;
+      } else if (!on) {
+        tile.style.animation = '';
+      }
+    }
+  }
+  return newState;
+}
+
+function renderTileString(str, container, prevStates, animDur, differential) {
+  const chars = str.split('');
+  if (container.children.length !== chars.length) {
+    container.innerHTML = chars.map(() => '<span class="ti-char"></span>').join('');
+  }
+  const newStates = [];
+  for (let i = 0; i < chars.length; i++) {
+    const charEl = container.children[i];
+    const prev = prevStates ? prevStates[i] : null;
+    newStates.push(renderTileChar(chars[i], charEl, prev, animDur, differential));
+  }
+  return newStates;
+}
+
 const tiles = {
-  id: 'tiles', series: 6, title: 'Tile expansion', desc: 'Digits built from expanding tiles. Time resolved.',
-  preview(d) { return `${hms(d)}\n▪▪▪`; },
+  id: 'tiles', series: 6, title: 'Tile expansion', desc: 'M1: all tiles animate. M2: differential, 4 per line, date mosaic.',
+  preview(d) { return `${p2(d.getHours())}:${p2(d.getMinutes())}\n■ ■ ■`; },
   mount(root) {
+    this.model = getTileModel();
     root.className = 'clk til';
-    root.innerHTML = `<div class="ti-grid"></div>
+    root.dataset.model = this.model;
+    this.root = root;
+    this.prevHM = null; this.prevSS = null; this.prevMS = null;
+    this.prevDay = null; this.prevDateMonth = null; this.prevYear = null;
+    if (this.model === 1) this.mountM1(root);
+    else this.mountM2(root);
+  },
+  mountM1(root) {
+    root.innerHTML = `<div class="ti-m1">
+      <div class="ti-grid"></div>
       <div class="ti-time"></div>
-      <p class="caption"><b>Tile expansion.</b> Every second, the tiles expand to form the time. The grid builds the digits. The digits build the moment.</p>`;
-    this.grid = $('.ti-grid', root); this.time = $('.ti-time', root);
+    </div>
+    <div class="ti-foot">
+      <div class="ti-switcher"><button class="ti-btn ti-m1-btn active" data-m="1">M1</button><button class="ti-btn ti-m2-btn" data-m="2">M2</button></div>
+      <p class="caption"><b>Tile expansion.</b> Model 1: Every tile re-expands each second. The grid builds the digits. The digits build the moment.</p>
+    </div>`;
+    this.grid = $('.ti-grid', root); this.timeEl = $('.ti-time', root);
+    this.bindSwitcher(root);
     this.lastT = '';
   },
+  mountM2(root) {
+    root.innerHTML = `<div class="ti-m2">
+      <div class="ti-time">
+        <div class="ti-row ti-hm"></div>
+        <div class="ti-row ti-ssms"></div>
+      </div>
+      <div class="ti-mosaic">
+        <div class="ti-row ti-day"></div>
+        <div class="ti-row ti-dm"></div>
+        <div class="ti-row ti-yr"></div>
+      </div>
+    </div>
+    <div class="ti-foot">
+      <div class="ti-switcher"><button class="ti-btn ti-m1-btn" data-m="1">M1</button><button class="ti-btn ti-m2-btn active" data-m="2">M2</button></div>
+      <p class="caption"><b>Tile expansion.</b> Model 2: Only tiles that change state animate. Hours, minutes, seconds, and centiseconds in differential mosaics.</p>
+    </div>`;
+    this.hmEl = $('.ti-hm', root);
+    this.ssmsEl = $('.ti-ssms', root);
+    this.dayEl = $('.ti-day', root);
+    this.dmEl = $('.ti-dm', root);
+    this.yrEl = $('.ti-yr', root);
+    this.bindSwitcher(root);
+  },
+  bindSwitcher(root) {
+    const btns = root.querySelectorAll('.ti-btn');
+    btns.forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const m = parseInt(btn.dataset.m, 10);
+        if (m !== this.model) {
+          this.model = m;
+          setTileModel(m);
+          this.prevHM = null; this.prevSS = null; this.prevMS = null;
+          this.prevDay = null; this.prevDateMonth = null; this.prevYear = null;
+          this.lastT = '';
+          root.dataset.model = m;
+          if (m === 1) this.mountM1(root);
+          else this.mountM2(root);
+        }
+      });
+    });
+    this._keyHandler = e => {
+      if (curIdx < 0 || CLOCKS[curIdx] !== tiles) return;
+      if (e.key === '1' || e.key === '[') {
+        if (this.model !== 1) { this.model = 1; setTileModel(1); root.dataset.model = 1; this.mountM1(root); }
+      } else if (e.key === '2' || e.key === ']') {
+        if (this.model !== 2) { this.model = 2; setTileModel(2); root.dataset.model = 2; this.mountM2(root); }
+      }
+    };
+    window.addEventListener('keydown', this._keyHandler);
+  },
+  unmount() {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+  },
   frame(d) {
+    if (this.model === 1) this.frameM1(d);
+    else this.frameM2(d);
+  },
+  frameM1(d) {
     const t = hms(d);
     if (this.lastT === t) return;
     this.lastT = t;
-    this.time.textContent = t;
+    this.timeEl.textContent = t;
     const chars = t.split('');
     let html = '';
     chars.forEach((ch, ci) => {
-      const pat = DIGIT_PATTERNS[ch] || DIGIT_PATTERNS['0'];
+      const pat = DIGIT_PATTERNS_M1[ch] || DIGIT_PATTERNS_M1['0'];
       const cols = pat[0].length;
       html += `<div class="ti-char ti-c${cols}">`;
       pat.forEach((row, ri) => {
@@ -1640,6 +1834,32 @@ const tiles = {
       html += '</div>';
     });
     this.grid.innerHTML = html;
+  },
+  frameM2(d) {
+    const hm = `${p2(d.getHours())} ${p2(d.getMinutes())}`;
+    const ms = Math.floor(d.getMilliseconds() / 10);
+    const ssms = `${p2(d.getSeconds())} ${p2(ms)}`;
+    const day = DAYS_SHORT[d.getDay()];
+    const dm = `${p2(d.getDate())} ${MONTHS_SHORT_T[d.getMonth()]}`;
+    const yr = `${d.getFullYear()}`;
+
+    if (this.lastHM !== hm) {
+      this.lastHM = hm;
+      this.prevHM = renderTileString(hm, this.hmEl, this.prevHM, 200, true);
+    }
+    this.prevSS = renderTileString(ssms, this.ssmsEl, this.prevSS, 70, true);
+    if (this.lastDay !== day) {
+      this.lastDay = day;
+      this.prevDay = renderTileString(day, this.dayEl, this.prevDay, 180, true);
+    }
+    if (this.lastDM !== dm) {
+      this.lastDM = dm;
+      this.prevDateMonth = renderTileString(dm, this.dmEl, this.prevDateMonth, 180, true);
+    }
+    if (this.lastYr !== yr) {
+      this.lastYr = yr;
+      this.prevYear = renderTileString(yr, this.yrEl, this.prevYear, 180, true);
+    }
   }
 };
 
@@ -1806,5 +2026,19 @@ function loop() {
 route();
 requestAnimationFrame(loop);
 
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  let swUpdateThrottle = 0;
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
+    const checkUpdate = () => {
+      const now = Date.now();
+      if (now - swUpdateThrottle > 60000) { swUpdateThrottle = now; reg.update().catch(() => {}); }
+    };
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') checkUpdate(); });
+    window.addEventListener('hashchange', checkUpdate);
+  }).catch(() => {});
+  let swReloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!swReloaded) { swReloaded = true; location.reload(); }
+  });
+}
 })();
