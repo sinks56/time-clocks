@@ -204,14 +204,79 @@ test.describe('Series 06 clocks', () => {
     expect(chapter).toMatch(/CHAPTER \d+/);
   });
 
-  test('Clock 30: Tile expansion displays expanding tile grid', async ({ page }) => {
+  test('Clock 30: Tile expansion Model 2 (default) displays correctly', async ({ page }) => {
     await page.goto('/#/tiles');
     await expect(page.locator('.til')).toBeVisible();
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '2');
+    await expect(page.locator('.ti-hm')).toBeVisible();
+    await expect(page.locator('.ti-ssms')).toBeVisible();
+    await expect(page.locator('.ti-day')).toBeVisible();
+    await expect(page.locator('.ti-dm')).toBeVisible();
+    await expect(page.locator('.ti-yr')).toBeVisible();
+  });
+
+  test('Clock 30: Tile expansion Model 2 has 4 digits per line', async ({ page }) => {
+    await page.goto('/?m=2#/tiles');
+    await expect(page.locator('.ti-hm .ti-char')).toHaveCount(5);
+    await expect(page.locator('.ti-ssms .ti-char')).toHaveCount(5);
+  });
+
+  test('Clock 30: Tile expansion Model 1 loads via ?m=1', async ({ page }) => {
+    await page.goto('/?m=1#/tiles');
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '1');
     await expect(page.locator('.ti-grid')).toBeVisible();
-    await expect(page.locator('.ti-time')).toBeVisible();
-    await page.waitForTimeout(500);
-    const chars = await page.locator('.ti-char').count();
-    expect(chars).toBe(8);
+    await expect(page.locator('.ti-m1 .ti-time')).toBeVisible();
+  });
+
+  test('Clock 30: Model switcher works', async ({ page }) => {
+    await page.goto('/?m=2#/tiles');
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '2');
+    await page.locator('.ti-m1-btn').click();
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '1');
+    await page.locator('.ti-m2-btn').click();
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '2');
+  });
+
+  test('Clock 30: Keyboard shortcuts for model switching', async ({ page }) => {
+    await page.goto('/?m=2#/tiles');
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '2');
+    await page.keyboard.press('1');
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '1');
+    await page.keyboard.press('2');
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '2');
+    await page.keyboard.press('[');
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '1');
+    await page.keyboard.press(']');
+    await expect(page.locator('.til')).toHaveAttribute('data-model', '2');
+  });
+
+  test('Clock 30: Model 2 date mosaic shows day, date+month, year', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-22T14:30:45.123');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/?m=2#/tiles');
+    await expect(page.locator('.ti-day .ti-char')).toHaveCount(3);
+    await expect(page.locator('.ti-dm .ti-char')).toHaveCount(6);
+    await expect(page.locator('.ti-yr .ti-char')).toHaveCount(4);
+  });
+
+  test('Clock 30: Tiles have square corners', async ({ page }) => {
+    await page.goto('/?m=2#/tiles');
+    await page.waitForSelector('.ti-char i.on');
+    const borderRadius = await page.evaluate(() => {
+      const tile = document.querySelector('.ti-char i.on');
+      return tile ? getComputedStyle(tile).borderRadius : null;
+    });
+    expect(borderRadius).toBe('0px');
   });
 });
 
