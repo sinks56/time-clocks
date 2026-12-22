@@ -548,3 +548,126 @@ body.kiosk .stage{padding-top:calc(var(--st) + 18px)}
   .tg-board{max-width:800px}
   .tg-cd-val{font-size:min(14vw,20vh)}
 }
+
+/* ======================================================================
+   series 06
+   ====================================================================== */
+
+/* ---------- 26 time is everything ---------- */
+.evr{justify-content:space-between}
+.ev-head{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:max(14px,min(4vw,4vh));letter-spacing:.1em;border-bottom:2px solid var(--fg);padding-bottom:6px}
+.ev-clk{font-family:var(--mono);font-weight:400;color:var(--dim);font-size:.6em}
+.ev-main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:2vh}
+.ev-cat{text-align:center;padding:2vh 0}
+.ev-k{font-size:max(10px,min(1.8vw,1.8vh));letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.ev-cv{font-weight:700;font-size:min(12vw,10vh);letter-spacing:.04em}
+.ev-data{display:flex;gap:16px;justify-content:center}
+.ev-row{display:flex;flex-direction:column;align-items:center;padding:10px 16px;border:1px solid var(--rule)}
+.ev-v{font-family:var(--mono);font-weight:700;font-size:min(10vw,9vh);letter-spacing:-.02em}
+.ev-v.chg{color:var(--accent)!important}
+.ev-v.fade{transition:color .9s}
+.ev-unit{font-family:var(--mono);font-size:max(10px,min(1.8vw,1.8vh));color:var(--dim)}
+.ev-time{font-family:var(--mono);font-weight:700;font-size:min(8vw,7vh);text-align:center;color:var(--accent)}
+.ev-index{padding-top:12px;border-top:1px solid var(--rule)}
+.ev-ik{font-size:max(10px,min(1.6vw,1.6vh));letter-spacing:.12em;color:var(--dim);margin-bottom:8px}
+.ev-slots{display:grid;grid-template-columns:repeat(24,1fr);gap:2px}
+.ev-slots i{height:clamp(14px,3vh,28px);background:var(--faint)}
+.ev-past{background:#444!important}
+.ev-now{background:var(--accent)!important}
+.ev-future{background:var(--faint)}
+.evr .caption{margin-top:8px}
+@media (min-aspect-ratio:4/3){
+  .ev-data{gap:24px}
+  .ev-row{padding:12px 24px}
+  .ev-v{font-size:min(8vw,12vh)}
+}
+
+/* ---------- 27 timex ---------- */
+.tmx{justify-content:space-between}
+.tx-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:2px solid var(--fg);padding-bottom:8px}
+.tx-brand{font-weight:700;font-size:max(18px,min(6vw,6vh));letter-spacing:.08em}
+.tx-tag{font-size:max(10px,min(2vw,2vh));color:var(--dim);font-style:italic}
+.tx-main{flex:1;min-height:0;display:flex;flex-direction:column;gap:2vh;justify-content:center}
+.tx-watch{display:flex;justify-content:center}
+.tx-face{border:3px solid var(--fg);padding:3vh 5vw;text-align:center}
+.tx-time{font-family:var(--mono);font-weight:700;font-size:min(18vw,16vh);letter-spacing:-.02em}
+.tx-status{font-size:max(10px,min(2vw,2vh));letter-spacing:.2em;color:#0a0;margin-top:1vh}
+.tx-log{padding:12px;border:1px solid var(--rule)}
+.tx-lh{font-size:max(10px,min(1.8vw,1.8vh));letter-spacing:.12em;color:var(--dim);margin-bottom:8px}
+.tx-tests{max-height:min(16vh,120px);overflow-y:auto}
+.tx-test{display:flex;justify-content:space-between;padding:4px 0;font-family:var(--mono);font-size:max(11px,min(2vw,2vh));border-bottom:1px solid var(--rule)}
+.tx-pass{color:#0a0}
+.tx-result{display:flex;align-items:center;gap:10px;margin-top:10px;font-weight:700;font-size:max(12px,min(2.4vw,2.4vh));letter-spacing:.06em}
+.tx-led{width:10px;height:10px;background:#0a0}
+.tx-spec{display:flex;gap:16px;padding-top:12px;border-top:1px solid var(--rule)}
+.tx-sr{flex:1;display:flex;flex-direction:column;font-family:var(--mono);font-size:max(11px,min(2vw,2vh))}
+.tx-sr span:first-child{color:var(--dim);font-size:.8em;letter-spacing:.08em}
+.tx-st{color:#0a0}
+.tmx .caption{margin-top:8px}
+@media (min-aspect-ratio:4/3){
+  .tx-main{flex-direction:row;align-items:center;gap:4vw}
+  .tx-watch{flex:1}
+  .tx-log{flex:1}
+  .tx-time{font-size:min(14vw,20vh)}
+}
+
+/* ---------- 28 time soldier ---------- */
+.sld{justify-content:space-between}
+.sl-head{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:max(14px,min(4vw,4vh));letter-spacing:.1em;border-bottom:2px solid var(--fg);padding-bottom:6px}
+.sl-date{font-family:var(--mono);font-weight:400;color:var(--dim);font-size:.6em}
+.sl-main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:2vh}
+.sl-rank{text-align:center;padding:2vh 0;border:2px solid var(--fg)}
+.sl-k{font-size:max(10px,min(1.8vw,1.8vh));letter-spacing:.12em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.sl-rv{font-family:var(--mono);font-weight:700;font-size:min(22vw,20vh);letter-spacing:.02em;line-height:.9}
+.sl-orders{display:flex;gap:16px;justify-content:center}
+.sl-row{display:flex;flex-direction:column;align-items:center;padding:10px 16px;border:1px solid var(--rule)}
+.sl-v{font-family:var(--mono);font-weight:700;font-size:min(8vw,7vh);letter-spacing:-.02em}
+.sl-bar{height:4px;background:var(--faint);margin:12px 0}
+.sl-bar i{display:block;height:100%;background:var(--fg);width:0}
+.sl-call{text-align:center;padding:1vh 0}
+.sl-cmd{font-weight:700;font-size:max(14px,min(4vw,4vh));letter-spacing:.2em;color:var(--accent)}
+.sld .caption{margin-top:8px}
+@media (min-aspect-ratio:4/3){
+  .sl-main{flex-direction:row;align-items:center;gap:4vw}
+  .sl-rank{flex:1;padding:4vh 0}
+  .sl-orders{flex:1;flex-direction:column;gap:12px}
+  .sl-row{flex-direction:row;justify-content:space-between;padding:12px 20px}
+}
+
+/* ---------- 29 time to fulfill your destiny ---------- */
+.dst{justify-content:space-between}
+.ds-head{text-align:center;padding-bottom:8px;border-bottom:1px solid var(--rule)}
+.ds-fate{font-size:max(10px,min(2vw,2vh));letter-spacing:.3em;color:var(--dim)}
+.ds-main{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:2vh}
+.ds-chapter{text-align:center;padding:2vh 0}
+.ds-cn{font-size:max(12px,min(2.4vw,2.4vh));letter-spacing:.2em;color:var(--dim);margin-bottom:1vh}
+.ds-ct{font-weight:700;font-size:min(10vw,8vh);letter-spacing:-.02em;line-height:1}
+.ds-prophecy{text-align:center;padding:3vh 0;border:2px solid var(--accent)}
+.ds-pk{font-size:max(10px,min(1.8vw,1.8vh));letter-spacing:.2em;color:var(--accent);margin-bottom:1vh}
+.ds-pv{font-family:var(--mono);font-weight:700;font-size:min(18vw,16vh);letter-spacing:-.02em;color:var(--accent)}
+.ds-progress{padding:12px 0}
+.ds-prk{font-size:max(10px,min(1.8vw,1.8vh));letter-spacing:.12em;color:var(--dim);margin-bottom:8px}
+.ds-bar{height:6px;background:var(--faint)}
+.ds-bar i{display:block;height:100%;background:var(--fg);width:0}
+.ds-pct{font-family:var(--mono);font-size:max(11px,min(2vw,2vh));color:var(--dim);margin-top:6px}
+.ds-foot{text-align:center;font-family:var(--mono);font-size:max(11px,min(2vw,2vh));color:var(--dim);border-top:1px solid var(--rule);padding-top:8px}
+.dst .caption{margin-top:8px}
+@media (min-aspect-ratio:4/3){
+  .ds-ct{font-size:min(8vw,10vh)}
+  .ds-pv{font-size:min(14vw,20vh)}
+}
+
+/* ---------- 30 tile expansion ---------- */
+.til{justify-content:center;align-items:center;gap:2vh}
+.ti-grid{display:flex;gap:min(2vw,2vh);align-items:center;justify-content:center;flex-wrap:wrap}
+.ti-char{display:grid;gap:2px}
+.ti-c1{grid-template-columns:1fr}
+.ti-c3{grid-template-columns:repeat(3,1fr)}
+.ti-char i{width:min(5vw,4vh);height:min(5vw,4vh);background:var(--faint);transform:scale(0);animation:ti-pop .3s cubic-bezier(.2,.7,.2,1) forwards}
+.ti-char i.on{background:var(--fg)}
+@keyframes ti-pop{from{transform:scale(0)}to{transform:scale(1)}}
+.ti-time{font-family:var(--mono);font-size:max(12px,min(2.4vw,2.4vh));color:var(--dim)}
+.til .caption{margin-top:8px;text-align:center}
+@media (min-aspect-ratio:4/3){
+  .ti-char i{width:min(3.5vw,5vh);height:min(3.5vw,5vh)}
+}

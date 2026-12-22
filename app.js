@@ -1360,9 +1360,293 @@ const togo = {
 };
 
 /* ======================================================================
+   SERIES 06
+   ====================================================================== */
+
+/* ======================================================================
+   26  TIME IS EVERYTHING
+   An everything-index/inventory: every unit categorized and cataloged.
+   The day broken down into an exhaustive taxonomy.
+   ====================================================================== */
+const CATEGORIES = [
+  { name: 'DAWN', h: [0, 1, 2, 3, 4, 5], color: '#4a4a6a' },
+  { name: 'MORNING', h: [6, 7, 8, 9, 10, 11], color: '#6a6a4a' },
+  { name: 'AFTERNOON', h: [12, 13, 14, 15, 16, 17], color: '#6a5a4a' },
+  { name: 'EVENING', h: [18, 19, 20, 21, 22, 23], color: '#5a4a6a' }
+];
+const everything = {
+  id: 'everything', series: 6, title: 'Time is everything', desc: 'Every unit categorized. The day as inventory.',
+  preview(d) { return `${hms(d)}\nINDEX`; },
+  mount(root) {
+    root.className = 'clk evr';
+    root.innerHTML = `<div class="ev-head"><span>TIME INDEX</span><span class="ev-clk"></span></div>
+      <div class="ev-main">
+        <div class="ev-cat">
+          <div class="ev-k">CATEGORY</div>
+          <div class="ev-cv"></div>
+        </div>
+        <div class="ev-data">
+          <div class="ev-row"><span class="ev-k">HOUR</span><span class="ev-v ev-h"></span><span class="ev-unit">/ 24</span></div>
+          <div class="ev-row"><span class="ev-k">MINUTE</span><span class="ev-v ev-m"></span><span class="ev-unit">/ 60</span></div>
+          <div class="ev-row"><span class="ev-k">SECOND</span><span class="ev-v ev-s"></span><span class="ev-unit">/ 60</span></div>
+        </div>
+        <div class="ev-time"></div>
+      </div>
+      <div class="ev-index">
+        <div class="ev-ik">TODAY'S ALLOCATION</div>
+        <div class="ev-slots"></div>
+      </div>
+      <p class="caption"><b>Time is everything.</b> Every unit of the day, categorized and indexed. Hours filed by period, minutes counted, seconds tallied. Everything accounted for.</p>`;
+    this.clk = $('.ev-clk', root); this.cv = $('.ev-cv', root);
+    this.hEl = $('.ev-h', root); this.mEl = $('.ev-m', root); this.sEl = $('.ev-s', root);
+    this.time = $('.ev-time', root); this.slots = $('.ev-slots', root);
+    let sl = '';
+    for (let i = 0; i < 24; i++) sl += `<i data-h="${i}"></i>`;
+    this.slots.innerHTML = sl;
+    this.slotEls = [...this.slots.querySelectorAll('i')];
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours(), M = d.getMinutes();
+    this.clk.textContent = hms(d);
+    const cat = CATEGORIES.find(c => c.h.includes(H)) || CATEGORIES[0];
+    this.cv.textContent = cat.name;
+    this.cv.style.color = cat.color;
+    flash(this.hEl, p2(H)); flash(this.mEl, p2(M)); flash(this.sEl, p2(sec));
+    this.time.textContent = hms(d);
+    this.slotEls.forEach((el, i) => {
+      const st = i < H ? 'past' : i === H ? 'now' : 'future';
+      if (el.dataset.st !== st) { el.dataset.st = st; el.className = 'ev-' + st; }
+    });
+  }
+};
+
+/* ======================================================================
+   27  TIMEX
+   Watch-ad parody: deadpan product page with torture-test log.
+   "Takes a licking, keeps on ticking."
+   ====================================================================== */
+const TESTS = [
+  'DROP TEST (10m)', 'WATER SUBMERSION', 'VIBRATION TEST', 'THERMAL SHOCK',
+  'IMPACT RESISTANCE', 'PRESSURE TEST', 'UV EXPOSURE', 'DUST INGRESS'
+];
+const timex = {
+  id: 'timex', series: 6, title: 'Timex', desc: 'Takes a licking. Keeps on ticking.',
+  preview(d) { return `${hms(d)}\nSTILL TICKING`; },
+  mount(root) {
+    root.className = 'clk tmx';
+    root.innerHTML = `<div class="tx-head"><span class="tx-brand">TIMEX</span><span class="tx-tag">Takes a licking. Keeps on ticking.</span></div>
+      <div class="tx-main">
+        <div class="tx-watch">
+          <div class="tx-face">
+            <div class="tx-time"></div>
+            <div class="tx-status">OPERATIONAL</div>
+          </div>
+        </div>
+        <div class="tx-log">
+          <div class="tx-lh">TORTURE TEST LOG</div>
+          <div class="tx-tests"></div>
+          <div class="tx-result"><span class="tx-led"></span>STILL TICKING</div>
+        </div>
+      </div>
+      <div class="tx-spec">
+        <div class="tx-sr"><span>RUNTIME</span><span class="tx-run"></span></div>
+        <div class="tx-sr"><span>TICKS</span><span class="tx-ticks"></span></div>
+        <div class="tx-sr"><span>STATUS</span><span class="tx-st">PASSED</span></div>
+      </div>
+      <p class="caption"><b>Timex.</b> Every second is another test passed. It takes a licking. It keeps on ticking. The only torture is the relentless march of time.</p>`;
+    this.time = $('.tx-time', root); this.tests = $('.tx-tests', root);
+    this.run = $('.tx-run', root); this.ticks = $('.tx-ticks', root);
+    this.led = $('.tx-led', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    this.time.textContent = hms(d);
+    const total = d.getHours() * 3600 + d.getMinutes() * 60 + sec;
+    const h = Math.floor(total / 3600), m = Math.floor(total % 3600 / 60), s = total % 60;
+    this.run.textContent = `${p2(h)}:${p2(m)}:${p2(s)}`;
+    this.ticks.textContent = total.toLocaleString();
+    const testIdx = Math.floor(sec / 8) % TESTS.length;
+    let tests = '';
+    for (let i = 0; i <= testIdx; i++) {
+      tests += `<div class="tx-test"><span>${TESTS[i]}</span><span class="tx-pass">PASS</span></div>`;
+    }
+    this.tests.innerHTML = tests;
+    const pulse = 0.4 + 0.6 * Math.abs(Math.sin(sec * Math.PI));
+    this.led.style.opacity = pulse.toFixed(2);
+  }
+};
+
+/* ======================================================================
+   28  TIME SOLDIER
+   Military drill/roll-call: hours as ranks, minutes as marching count,
+   seconds as cadence. 24h orders format.
+   ====================================================================== */
+const RANKS = ['0000','0100','0200','0300','0400','0500','0600','0700','0800','0900','1000','1100','1200','1300','1400','1500','1600','1700','1800','1900','2000','2100','2200','2300'];
+const soldier = {
+  id: 'soldier', series: 6, title: 'Time soldier', desc: 'Hours as rank. Minutes as march. Seconds as cadence.',
+  preview(d) { return `${RANKS[d.getHours()]}\nATTENTION`; },
+  mount(root) {
+    root.className = 'clk sld';
+    root.innerHTML = `<div class="sl-head"><span>DAILY ORDERS</span><span class="sl-date"></span></div>
+      <div class="sl-main">
+        <div class="sl-rank">
+          <div class="sl-k">CURRENT HOUR</div>
+          <div class="sl-rv"></div>
+        </div>
+        <div class="sl-orders">
+          <div class="sl-row"><span class="sl-k">MARCH COUNT</span><span class="sl-v sl-march"></span></div>
+          <div class="sl-row"><span class="sl-k">CADENCE</span><span class="sl-v sl-cad"></span></div>
+          <div class="sl-row"><span class="sl-k">TIME</span><span class="sl-v sl-time"></span></div>
+        </div>
+      </div>
+      <div class="sl-bar"><i></i></div>
+      <div class="sl-call"><span class="sl-cmd"></span></div>
+      <p class="caption"><b>Time soldier.</b> Report for duty. The hour is your rank. The minute is your march count. The second is your cadence. Fall in.</p>`;
+    this.date = $('.sl-date', root); this.rv = $('.sl-rv', root);
+    this.march = $('.sl-march', root); this.cad = $('.sl-cad', root);
+    this.time = $('.sl-time', root); this.bar = $('.sl-bar i', root);
+    this.cmd = $('.sl-cmd', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours(), M = d.getMinutes();
+    const ds = `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}`;
+    if (this.lastD !== ds) { this.date.textContent = this.lastD = ds; }
+    this.rv.textContent = RANKS[H];
+    this.march.textContent = p2(M);
+    this.cad.textContent = p2(sec);
+    this.time.textContent = `${p2(H)}:${p2(M)}:${p2(sec)}`;
+    this.bar.style.width = (sec / 60 * 100).toFixed(2) + '%';
+    const cmds = ['ATTENTION', 'AT EASE', 'FORWARD', 'HALT', 'MARCH'];
+    this.cmd.textContent = cmds[Math.floor(sec / 12) % cmds.length];
+  }
+};
+
+/* ======================================================================
+   29  TIME TO FULFILL YOUR DESTINY
+   Epic quest/fate screen: day as quest progress, hour as chapter,
+   time as the prophecy.
+   ====================================================================== */
+const CHAPTERS = [
+  'THE DARKEST HOUR', 'BEFORE THE DAWN', 'FIRST LIGHT', 'THE AWAKENING',
+  'CALL TO ADVENTURE', 'THE JOURNEY BEGINS', 'TRIALS AHEAD', 'ALLIES GATHER',
+  'THE MIDDAY SUN', 'TESTS OF COURAGE', 'SHADOWS LENGTHEN', 'THE APPROACH',
+  'THE THRESHOLD', 'INTO THE UNKNOWN', 'ORDEALS', 'THE DEEPEST CAVE',
+  'SEIZING THE SWORD', 'THE ROAD BACK', 'RESURRECTION', 'THE TWILIGHT',
+  'RETURN WITH ELIXIR', 'NIGHT FALLS', 'THE VIGIL', 'THE PROPHECY FULFILLED'
+];
+const destiny = {
+  id: 'destiny', series: 6, title: 'Time to fulfill your destiny', desc: 'The day as quest. The hour as chapter. The time as prophecy.',
+  preview(d) { return `CHAPTER ${d.getHours() + 1}\n${hm(d)}`; },
+  mount(root) {
+    root.className = 'clk dst';
+    root.innerHTML = `<div class="ds-head"><span class="ds-fate">YOUR DESTINY AWAITS</span></div>
+      <div class="ds-main">
+        <div class="ds-chapter">
+          <div class="ds-cn"></div>
+          <div class="ds-ct"></div>
+        </div>
+        <div class="ds-prophecy">
+          <div class="ds-pk">THE PROPHECY</div>
+          <div class="ds-pv"></div>
+        </div>
+        <div class="ds-progress">
+          <div class="ds-prk">QUEST PROGRESS</div>
+          <div class="ds-bar"><i></i></div>
+          <div class="ds-pct"></div>
+        </div>
+      </div>
+      <div class="ds-foot"><span class="ds-remain"></span></div>
+      <p class="caption"><b>Time to fulfill your destiny.</b> Every hour is a chapter. Every second brings you closer. The prophecy is written in the numbers. Your destiny unfolds.</p>`;
+    this.cn = $('.ds-cn', root); this.ct = $('.ds-ct', root);
+    this.pv = $('.ds-pv', root); this.bar = $('.ds-bar i', root);
+    this.pct = $('.ds-pct', root); this.remain = $('.ds-remain', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours(), M = d.getMinutes();
+    this.cn.textContent = `CHAPTER ${H + 1}`;
+    this.ct.textContent = CHAPTERS[H];
+    this.pv.textContent = hms(d);
+    const total = H * 3600 + M * 60 + sec;
+    const pct = (total / 86400 * 100);
+    this.bar.style.width = pct.toFixed(2) + '%';
+    this.pct.textContent = pct.toFixed(1) + '%';
+    const left = 86400 - total;
+    const lh = Math.floor(left / 3600), lm = Math.floor(left % 3600 / 60);
+    this.remain.textContent = `${lh}h ${lm}m until destiny`;
+  }
+};
+
+/* ======================================================================
+   30  TILE EXPANSION
+   Time built from a grid of tiles that expand/grow to form digits.
+   Each digit is composed of expanding tiles in a 3x5 grid.
+   ====================================================================== */
+const DIGIT_PATTERNS = {
+  '0': [[1,1,1],[1,0,1],[1,0,1],[1,0,1],[1,1,1]],
+  '1': [[0,1,0],[1,1,0],[0,1,0],[0,1,0],[1,1,1]],
+  '2': [[1,1,1],[0,0,1],[1,1,1],[1,0,0],[1,1,1]],
+  '3': [[1,1,1],[0,0,1],[1,1,1],[0,0,1],[1,1,1]],
+  '4': [[1,0,1],[1,0,1],[1,1,1],[0,0,1],[0,0,1]],
+  '5': [[1,1,1],[1,0,0],[1,1,1],[0,0,1],[1,1,1]],
+  '6': [[1,1,1],[1,0,0],[1,1,1],[1,0,1],[1,1,1]],
+  '7': [[1,1,1],[0,0,1],[0,0,1],[0,0,1],[0,0,1]],
+  '8': [[1,1,1],[1,0,1],[1,1,1],[1,0,1],[1,1,1]],
+  '9': [[1,1,1],[1,0,1],[1,1,1],[0,0,1],[1,1,1]],
+  ':': [[0],[1],[0],[1],[0]]
+};
+const tiles = {
+  id: 'tiles', series: 6, title: 'Tile expansion', desc: 'Digits built from expanding tiles. Time resolved.',
+  preview(d) { return `${hms(d)}\n▪▪▪`; },
+  mount(root) {
+    root.className = 'clk til';
+    root.innerHTML = `<div class="ti-grid"></div>
+      <div class="ti-time"></div>
+      <p class="caption"><b>Tile expansion.</b> Every second, the tiles expand to form the time. The grid builds the digits. The digits build the moment.</p>`;
+    this.grid = $('.ti-grid', root); this.time = $('.ti-time', root);
+    this.lastT = '';
+  },
+  frame(d) {
+    const t = hms(d);
+    if (this.lastT === t) return;
+    this.lastT = t;
+    this.time.textContent = t;
+    const chars = t.split('');
+    let html = '';
+    chars.forEach((ch, ci) => {
+      const pat = DIGIT_PATTERNS[ch] || DIGIT_PATTERNS['0'];
+      const cols = pat[0].length;
+      html += `<div class="ti-char ti-c${cols}">`;
+      pat.forEach((row, ri) => {
+        row.forEach((on, ci2) => {
+          const delay = (ri * 0.05 + ci2 * 0.03 + ci * 0.02).toFixed(2);
+          html += `<i class="${on ? 'on' : ''}" style="animation-delay:${delay}s"></i>`;
+        });
+      });
+      html += '</div>';
+    });
+    this.grid.innerHTML = html;
+  }
+};
+
+/* ======================================================================
    SHELL
    ====================================================================== */
-const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime, orama, half, baked, surprise, spent, toupee, precious, hands, crisis, togo];
+const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime, orama, half, baked, surprise, spent, toupee, precious, hands, crisis, togo, everything, timex, soldier, destiny, tiles];
 ALL.forEach((c, i) => { c.n = i + 1; c.series = c.series || 1; });
 const only = parseInt(params.get('series'), 10);
 const CLOCKS = only ? ALL.filter(c => c.series === only) : ALL;
@@ -1388,7 +1672,7 @@ const sg = () => { const e = h('div', 'sg'); grid.appendChild(e); return e; };
 if (only) {
   const g = sg(); CLOCKS.forEach(c => g.appendChild(mkTile(c)));
 } else {
-  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3), s4 = ALL.filter(c => c.series === 4), s5 = ALL.filter(c => c.series === 5);
+  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3), s4 = ALL.filter(c => c.series === 4), s5 = ALL.filter(c => c.series === 5), s6 = ALL.filter(c => c.series === 6);
   grid.appendChild(serHead(1, 'Uneven, framed, coded, frozen, spoken'));
   let g = sg(); s1.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s1[0], 'Wall mode · 01', 1, 5, '&series=1', 'Series 01 in turn, no controls. For the Raspberry Pi.'));
@@ -1404,8 +1688,11 @@ if (only) {
   grid.appendChild(serHead(5, 'Hairpiece, jewel, gesture, alert, departure'));
   g = sg(); s5.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s5[0], 'Wall mode · 05', 21, 25, '&series=5', 'Series 05 in turn, no controls. For the Raspberry Pi.'));
+  grid.appendChild(serHead(6, 'Index, parody, drill, quest, tiles'));
+  g = sg(); s6.forEach(c => g.appendChild(mkTile(c)));
+  g.appendChild(wallTile(s6[0], 'Wall mode · 06', 26, 30, '&series=6', 'Series 06 in turn, no controls. For the Raspberry Pi.'));
   g = sg(); g.classList.add('one');
-  const all = wallTile(ALL[0], 'Wall mode · all twenty-five', 1, 25, '', 'All series in turn, every 60 seconds.');
+  const all = wallTile(ALL[0], 'Wall mode · all thirty', 1, 30, '', 'All series in turn, every 60 seconds.');
   all.classList.add('wide'); g.appendChild(all);
 }
 
