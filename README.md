@@ -1,6 +1,6 @@
 # Time. Screen clocks
 
-Thirty screen clocks in six series. Static HTML/CSS/JS, no dependencies, no trackers, works offline after the first visit.
+Thirty-five screen clocks in seven series. Static HTML/CSS/JS, no dependencies, no trackers, works offline after the first visit.
 
 ## Series 01
 
@@ -62,6 +62,16 @@ Thirty screen clocks in six series. Static HTML/CSS/JS, no dependencies, no trac
 | 29 | Time to fulfill your destiny | `#/destiny` | Epic quest/fate screen: the day as a quest progress, current hour as the chapter, exact time as the prophecy |
 | 30 | Tile expansion | `#/tiles` | Time built from a grid of tiles that expand/grow to form digits, resolved to the exact time each second |
 
+## Series 07
+
+| # | Clock | Route | How it shows the time |
+|---|-------|-------|-----------------------|
+| 31 | Time is. | `#/is` | Minimal declarative sentence: "Time is." followed by the current time as the predicate, deadpan |
+| 32 | Time is yours | `#/yours` | The day as a personal gift: shows time as handed to you, with remaining-today vs. used, exact time prominent |
+| 33 | Give back time | `#/giveback` | A return/refund counter: seconds being returned/rewinding visual, but still showing exact real time |
+| 34 | It's time | `#/its` | An announcement that only declares "It's time." with the exact time and a rotating live context (time for coffee/lunch/bed etc. by hour) |
+| 35 | Timed | `#/timed` | A stopwatch/exam-timer aesthetic: a timed test with the day as the exam, elapsed since midnight, exact time prominent |
+
 Controls: swipe or ← → to switch, tap (or `F`) for fullscreen, back / Esc to the index. The screen is kept awake (Wake Lock) while a clock is open.
 
 Wall display (Raspberry Pi):
@@ -71,12 +81,12 @@ chromium-browser --kiosk --noerrdialogs --disable-infobars "https://sinks56.gith
 ```
 
 `kiosk=1` hides all controls, `cycle=N` moves to the next clock every N seconds (minimum 5). Leave out `cycle` to stay on one clock.
-`series=1`, `series=2`, `series=3`, `series=4`, `series=5`, or `series=6` limits the cycle to one series; leave it out to cycle through all thirty.
+`series=1`, `series=2`, `series=3`, `series=4`, `series=5`, `series=6`, or `series=7` limits the cycle to one series; leave it out to cycle through all thirty-five.
 
 ```
 .../time-clocks/?kiosk=1&cycle=60&series=4#/orama
 ```
 
-The index has a Wall mode tile for each series and one for all thirty.
+The index has a Wall mode tile for each series and one for all thirty-five.
 
-Tests: headless Chrome (Playwright), phone 412x915 and 360x640, desktop 1280x800, wall 1920x1080, plus fixed-time checks (on the hour, midnight, a 25 hour day).
+Tests: headless Chrome (Playwright), phone 412×915 and 360×640, desktop 1280×800, wall 1920×1080, plus fixed-time checks (on the hour, midnight).
