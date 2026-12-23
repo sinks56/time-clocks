@@ -31,29 +31,35 @@ const CLOCKS = [
   { id: 'soldier', n: 28, title: 'Time soldier', series: 6 },
   { id: 'destiny', n: 29, title: 'Time to fulfill your destiny', series: 6 },
   { id: 'tiles', n: 30, title: 'Tile expansion', series: 6 },
+  { id: 'is', n: 31, title: 'Time is.', series: 7 },
+  { id: 'yours', n: 32, title: 'Time is yours', series: 7 },
+  { id: 'giveback', n: 33, title: 'Give back time', series: 7 },
+  { id: 'its', n: 34, title: "It's time", series: 7 },
+  { id: 'timed', n: 35, title: 'Timed', series: 7 },
 ];
 
 const SERIES_4 = CLOCKS.filter(c => c.series === 4);
 const SERIES_5 = CLOCKS.filter(c => c.series === 5);
 const SERIES_6 = CLOCKS.filter(c => c.series === 6);
+const SERIES_7 = CLOCKS.filter(c => c.series === 7);
 
 test.describe('Index page', () => {
-  test('loads and shows 30 clocks', async ({ page }) => {
+  test('loads and shows 35 clocks', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.tile:not(.wall)')).toHaveCount(30);
+    await expect(page.locator('.tile:not(.wall)')).toHaveCount(35);
   });
 
-  test('shows Series 01-06 headers', async ({ page }) => {
+  test('shows Series 01-07 headers', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.ser')).toHaveCount(6);
-    await expect(page.locator('.ser b')).toContainText(['Series 01', 'Series 02', 'Series 03', 'Series 04', 'Series 05', 'Series 06']);
+    await expect(page.locator('.ser')).toHaveCount(7);
+    await expect(page.locator('.ser b')).toContainText(['Series 01', 'Series 02', 'Series 03', 'Series 04', 'Series 05', 'Series 06', 'Series 07']);
   });
 
-  test('shows wall mode tiles for each series and all thirty', async ({ page }) => {
+  test('shows wall mode tiles for each series and all thirty-five', async ({ page }) => {
     await page.goto('/');
     const wallTiles = page.locator('.tile.wall');
-    await expect(wallTiles).toHaveCount(7);
-    await expect(page.locator('.tile.wall:has-text("all thirty")')).toHaveCount(1);
+    await expect(wallTiles).toHaveCount(8);
+    await expect(page.locator('.tile.wall:has-text("all thirty-five")')).toHaveCount(1);
   });
 });
 
@@ -489,7 +495,7 @@ test.describe('Navigation', () => {
 });
 
 test.describe('Visual rendering', () => {
-  for (const clock of [...SERIES_4, ...SERIES_5, ...SERIES_6]) {
+  for (const clock of [...SERIES_4, ...SERIES_5, ...SERIES_6, ...SERIES_7]) {
     test(`Clock ${clock.n}: ${clock.title} has no console errors`, async ({ page }) => {
       const errors: string[] = [];
       page.on('console', msg => {
@@ -505,7 +511,7 @@ test.describe('Visual rendering', () => {
 });
 
 test.describe('True black background', () => {
-  for (const clock of [...SERIES_4, ...SERIES_5, ...SERIES_6]) {
+  for (const clock of [...SERIES_4, ...SERIES_5, ...SERIES_6, ...SERIES_7]) {
     test(`Clock ${clock.n}: ${clock.title} has black background`, async ({ page }) => {
       await page.goto(`/#/${clock.id}`);
       const bgColor = await page.evaluate(() => {
@@ -715,5 +721,194 @@ test.describe('Series 06 fixed time checks', () => {
     await page.goto('/#/timex');
     await expect(page.locator('.tx-run')).toHaveText('12:00:00');
     await expect(page.locator('.tx-ticks')).toContainText('43,200');
+  });
+});
+
+test.describe('Series 07 clocks', () => {
+  test('Clock 31: Time is. displays declarative sentence', async ({ page }) => {
+    await page.goto('/#/is');
+    await expect(page.locator('.tis')).toBeVisible();
+    await expect(page.locator('.ti-subj')).toHaveText('Time');
+    await expect(page.locator('.ti-verb')).toHaveText('is');
+    await expect(page.locator('.ti-pred')).toBeVisible();
+    const timeText = await page.locator('.ti-pred').textContent();
+    expect(timeText).toMatch(/\d{2}:\d{2}:\d{2}/);
+  });
+
+  test('Clock 32: Time is yours displays gift format', async ({ page }) => {
+    await page.goto('/#/yours');
+    await expect(page.locator('.yrs')).toBeVisible();
+    await expect(page.locator('.yr-gift')).toBeVisible();
+    await expect(page.locator('.yr-time')).toBeVisible();
+    await expect(page.locator('.yr-used')).toBeVisible();
+    await expect(page.locator('.yr-left')).toBeVisible();
+    const timeText = await page.locator('.yr-time').textContent();
+    expect(timeText).toMatch(/\d{2}:\d{2}:\d{2}/);
+  });
+
+  test('Clock 33: Give back time displays refund counter', async ({ page }) => {
+    await page.goto('/#/giveback');
+    await expect(page.locator('.gvb')).toBeVisible();
+    await expect(page.locator('.gb-box')).toBeVisible();
+    await expect(page.locator('.gb-time')).toBeVisible();
+    await expect(page.locator('.gb-cv')).toBeVisible();
+    const timeText = await page.locator('.gb-time').textContent();
+    expect(timeText).toMatch(/\d{2}:\d{2}:\d{2}/);
+  });
+
+  test('Clock 34: It\'s time displays announcement', async ({ page }) => {
+    await page.goto('/#/its');
+    await expect(page.locator('.its')).toBeVisible();
+    await expect(page.locator('.it-announce')).toHaveText("It's time.");
+    await expect(page.locator('.it-time')).toBeVisible();
+    await expect(page.locator('.it-cv')).toBeVisible();
+    const timeText = await page.locator('.it-time').textContent();
+    expect(timeText).toMatch(/\d{2}:\d{2}:\d{2}/);
+  });
+
+  test('Clock 35: Timed displays exam timer format', async ({ page }) => {
+    await page.goto('/#/timed');
+    await expect(page.locator('.tmd')).toBeVisible();
+    await expect(page.locator('.tm-elapsed')).toBeVisible();
+    await expect(page.locator('.tm-ev')).toBeVisible();
+    await expect(page.locator('.tm-rem')).toBeVisible();
+    const elapsedText = await page.locator('.tm-ev').textContent();
+    expect(elapsedText).toMatch(/\d{2}:\d{2}:\d{2}/);
+  });
+});
+
+test.describe('Kiosk mode Series 07', () => {
+  test('series=7 filter works', async ({ page }) => {
+    await page.goto('/?series=7');
+    await expect(page.locator('.tile:not(.wall)')).toHaveCount(5);
+  });
+
+  test('kiosk=1&series=7 starts with timeis clock', async ({ page }) => {
+    await page.goto('/?kiosk=1&series=7#/is');
+    await expect(page.locator('body')).toHaveClass(/kiosk/);
+    await expect(page.locator('.tis')).toBeVisible();
+  });
+});
+
+test.describe('Series 07 fixed time checks', () => {
+  test('timeis shows correct time at noon', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T12:00:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/is');
+    await expect(page.locator('.ti-pred')).toHaveText('12:00:00');
+  });
+
+  test('yours shows correct used/remaining at noon', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T12:00:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/yours');
+    await expect(page.locator('.yr-used')).toHaveText('12h 00m');
+    await expect(page.locator('.yr-left')).toHaveText('12h 00m');
+  });
+
+  test('giveback shows correct seconds returned at noon', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T12:00:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/giveback');
+    await expect(page.locator('.gb-cv')).toHaveText('43,200');
+  });
+
+  test('itstime shows correct context at different hours', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T07:30:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/its');
+    await expect(page.locator('.it-cv')).toHaveText('TIME FOR BREAKFAST');
+  });
+
+  test('timed shows correct elapsed at noon', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T12:00:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/timed');
+    await expect(page.locator('.tm-ev')).toHaveText('12:00:00');
+    await expect(page.locator('.tm-secs')).toContainText('43,200');
+  });
+
+  test('timeis shows midnight correctly', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T00:00:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/is');
+    await expect(page.locator('.ti-pred')).toHaveText('00:00:00');
+  });
+
+  test('timed shows zero elapsed at midnight', async ({ page }) => {
+    await page.addInitScript(() => {
+      const mockDate = new Date('2026-12-20T00:00:00');
+      const OriginalDate = Date;
+      (window as any).Date = class extends OriginalDate {
+        constructor(...args: any[]) {
+          if (args.length === 0) return new OriginalDate(mockDate);
+          return new (OriginalDate as any)(...args);
+        }
+        static now() { return mockDate.getTime(); }
+      };
+    });
+    
+    await page.goto('/#/timed');
+    await expect(page.locator('.tm-ev')).toHaveText('00:00:00');
   });
 });

@@ -2007,9 +2007,267 @@ const tiles = {
 };
 
 /* ======================================================================
+   SERIES 07
+   ====================================================================== */
+
+/* ======================================================================
+   31  TIME IS.
+   Minimal declarative sentence: "Time is." followed by the current time
+   as the predicate, deadpan.
+   ====================================================================== */
+const timeis = {
+  id: 'is', series: 7, title: 'Time is.', desc: 'A minimal declarative sentence.',
+  preview(d) { return `Time is.\n${hms(d)}`; },
+  mount(root) {
+    root.className = 'clk tis';
+    root.innerHTML = `<div class="ti-stmt">
+      <div class="ti-sent">
+        <span class="ti-subj">Time</span>
+      </div>
+      <div class="ti-sent">
+        <span class="ti-verb">is</span>
+      </div>
+      <div class="ti-sent">
+        <span class="ti-pred"></span><span class="ti-period">.</span>
+      </div>
+    </div>
+    <p class="caption"><b>Time is.</b> The simplest statement about time. The subject, the verb, the predicate. The predicate is the time.</p>`;
+    this.pred = $('.ti-pred', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    this.pred.textContent = hms(d);
+  }
+};
+
+/* ======================================================================
+   32  TIME IS YOURS
+   The day as a personal gift: shows time as handed to you, with
+   remaining-today vs. used, exact time prominent.
+   ====================================================================== */
+const yours = {
+  id: 'yours', series: 7, title: 'Time is yours', desc: 'The day as a gift. Used and remaining.',
+  preview(d) {
+    const total = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    const left = 86400 - total;
+    const lh = Math.floor(left / 3600);
+    return `${hms(d)}\n${lh}h LEFT`;
+  },
+  mount(root) {
+    root.className = 'clk yrs';
+    root.innerHTML = `<div class="yr-head"><span>YOUR TIME</span><span class="yr-date"></span></div>
+      <div class="yr-main">
+        <div class="yr-gift">
+          <div class="yr-gk">THIS MOMENT IS YOURS</div>
+          <div class="yr-time"></div>
+        </div>
+        <div class="yr-meters">
+          <div class="yr-meter">
+            <div class="yr-mk">USED TODAY</div>
+            <div class="yr-mv yr-used"></div>
+          </div>
+          <div class="yr-meter">
+            <div class="yr-mk">REMAINING</div>
+            <div class="yr-mv yr-left"></div>
+          </div>
+        </div>
+        <div class="yr-bar"><i></i></div>
+        <div class="yr-pct"></div>
+      </div>
+      <p class="caption"><b>Time is yours.</b> Every moment is a gift. This one is yours to keep. Here's how much you've used, how much remains, and the exact time now.</p>`;
+    this.date = $('.yr-date', root); this.time = $('.yr-time', root);
+    this.used = $('.yr-used', root); this.left = $('.yr-left', root);
+    this.bar = $('.yr-bar i', root); this.pct = $('.yr-pct', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours(), M = d.getMinutes();
+    const ds = `${DAYS[d.getDay()].toUpperCase().slice(0,3)} ${p2(d.getDate())}.${p2(d.getMonth() + 1)}`;
+    if (this.lastD !== ds) { this.date.textContent = this.lastD = ds; }
+    this.time.textContent = hms(d);
+    const total = H * 3600 + M * 60 + sec;
+    const leftSec = 86400 - total;
+    const uh = Math.floor(total / 3600), um = Math.floor((total % 3600) / 60);
+    const lh = Math.floor(leftSec / 3600), lm = Math.floor((leftSec % 3600) / 60);
+    this.used.textContent = `${uh}h ${p2(um)}m`;
+    this.left.textContent = `${lh}h ${p2(lm)}m`;
+    const pct = (total / 86400 * 100);
+    this.bar.style.width = pct.toFixed(2) + '%';
+    this.pct.textContent = pct.toFixed(1) + '% of your day';
+  }
+};
+
+/* ======================================================================
+   33  GIVE BACK TIME
+   A return/refund counter: seconds being returned/rewinding visual,
+   but still showing exact real time.
+   ====================================================================== */
+const giveback = {
+  id: 'giveback', series: 7, title: 'Give back time', desc: 'A refund counter. Seconds returned.',
+  preview(d) {
+    const total = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    return `${hms(d)}\n↩ ${total.toLocaleString()}`;
+  },
+  mount(root) {
+    root.className = 'clk gvb';
+    root.innerHTML = `<div class="gb-box">
+      <div class="gb-head"><span class="gb-title">TIME REFUND DESK</span><span class="gb-ref">REF #<span class="gb-refnum"></span></span></div>
+      <div class="gb-display">
+        <div class="gb-time"></div>
+        <div class="gb-label">CURRENT TIME</div>
+      </div>
+      <div class="gb-counter">
+        <div class="gb-rewind"><span class="gb-arrow">↩</span></div>
+        <div>
+          <div class="gb-ck">SECONDS RETURNED TODAY</div>
+          <div class="gb-cv"></div>
+        </div>
+      </div>
+      <div class="gb-status">
+        <span><span class="gb-led"></span>PROCESSING</span>
+        <span class="gb-rate">1 SEC/SEC</span>
+      </div>
+    </div>
+    <p class="caption"><b>Give back time.</b> Every second that passes is a second returned. The refund counter runs all day. At midnight, the balance resets.</p>`;
+    this.refnum = $('.gb-refnum', root); this.time = $('.gb-time', root);
+    this.cv = $('.gb-cv', root); this.led = $('.gb-led', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const ref = `${d.getFullYear()}${p2(d.getMonth() + 1)}${p2(d.getDate())}`;
+    if (this.lastRef !== ref) { this.refnum.textContent = this.lastRef = ref; }
+    this.time.textContent = hms(d);
+    const total = d.getHours() * 3600 + d.getMinutes() * 60 + sec;
+    this.cv.textContent = total.toLocaleString();
+    const pulse = 0.4 + 0.6 * Math.abs(Math.sin(sec * Math.PI));
+    this.led.style.opacity = pulse.toFixed(2);
+  }
+};
+
+/* ======================================================================
+   34  IT'S TIME
+   An announcement that only declares "It's time." with the exact time
+   and a rotating live context (time for coffee/lunch/bed etc. by hour).
+   ====================================================================== */
+const CONTEXTS = [
+  'TIME FOR REST', 'TIME FOR DREAMS', 'TIME FOR PEACE', 'TIME FOR DAWN',
+  'TIME FOR WAKING', 'TIME FOR RISING', 'TIME FOR COFFEE', 'TIME FOR BREAKFAST',
+  'TIME FOR WORK', 'TIME FOR FOCUS', 'TIME FOR PROGRESS', 'TIME FOR PUSH',
+  'TIME FOR LUNCH', 'TIME FOR A BREAK', 'TIME FOR RENEWAL', 'TIME FOR AFTERNOON',
+  'TIME FOR TEA', 'TIME FOR WINDING DOWN', 'TIME FOR DINNER', 'TIME FOR EVENING',
+  'TIME FOR RELAXING', 'TIME FOR REFLECTION', 'TIME FOR QUIETING', 'TIME FOR BED'
+];
+const itstime = {
+  id: 'its', series: 7, title: "It's time", desc: "An announcement. It's time.",
+  preview(d) { return `It's time.\n${hm(d)}`; },
+  mount(root) {
+    root.className = 'clk its';
+    root.innerHTML = `<div class="it-stage">
+      <div class="it-announce">It's time.</div>
+      <div class="it-time"></div>
+      <div class="it-context">
+        <span class="it-cv"></span>
+      </div>
+      <div class="it-foot"></div>
+    </div>
+    <p class="caption"><b>It's time.</b> An announcement for every hour. It's always time for something. The something changes. The time is always now.</p>`;
+    this.time = $('.it-time', root); this.cv = $('.it-cv', root);
+    this.foot = $('.it-foot', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours();
+    this.time.textContent = hms(d);
+    this.cv.textContent = CONTEXTS[H];
+    const ds = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+    if (this.lastDs !== ds) { this.foot.textContent = this.lastDs = ds; }
+  }
+};
+
+/* ======================================================================
+   35  TIMED
+   A stopwatch/exam-timer aesthetic: a timed test with the day as the
+   exam, elapsed since midnight, exact time prominent.
+   ====================================================================== */
+const timed = {
+  id: 'timed', series: 7, title: 'Timed', desc: 'A timed test. The day is the exam.',
+  preview(d) {
+    const total = d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds();
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    return `${p2(h)}:${p2(m)}:${p2(s)}\nELAPSED`;
+  },
+  mount(root) {
+    root.className = 'clk tmd';
+    root.innerHTML = `<div class="tm-head"><span>TIMED EXAMINATION</span><span class="tm-date"></span></div>
+      <div class="tm-main">
+        <div class="tm-elapsed">
+          <div class="tm-ek">ELAPSED</div>
+          <div class="tm-ev"></div>
+        </div>
+        <div class="tm-side">
+          <div class="tm-progress">
+            <div class="tm-pk">DAY PROGRESS</div>
+            <div class="tm-pbar"><i></i></div>
+            <div class="tm-pct"></div>
+          </div>
+          <div class="tm-stats">
+            <div class="tm-stat">
+              <div class="tm-sk">REMAINING</div>
+              <div class="tm-sv tm-rem"></div>
+            </div>
+            <div class="tm-stat">
+              <div class="tm-sk">SECONDS</div>
+              <div class="tm-sv tm-secs"></div>
+            </div>
+          </div>
+          <div class="tm-status">
+            <span class="tm-led"></span>
+            <span>IN PROGRESS</span>
+          </div>
+        </div>
+      </div>
+      <p class="caption"><b>Timed.</b> The day is a timed examination. Every second is a question answered. The timer started at midnight. It ends at midnight.</p>`;
+    this.date = $('.tm-date', root); this.ev = $('.tm-ev', root);
+    this.bar = $('.tm-pbar i', root); this.pct = $('.tm-pct', root);
+    this.rem = $('.tm-rem', root); this.secs = $('.tm-secs', root);
+    this.lastS = -1;
+  },
+  frame(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const H = d.getHours(), M = d.getMinutes();
+    const ds = `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}`;
+    if (this.lastDs !== ds) { this.date.textContent = this.lastDs = ds; }
+    const total = H * 3600 + M * 60 + sec;
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    this.ev.textContent = `${p2(h)}:${p2(m)}:${p2(s)}`;
+    const leftSec = 86400 - total;
+    const lh = Math.floor(leftSec / 3600), lm = Math.floor((leftSec % 3600) / 60);
+    this.rem.textContent = `${lh}:${p2(lm)}`;
+    this.secs.textContent = total.toLocaleString();
+    const pct = (total / 86400 * 100);
+    this.bar.style.width = pct.toFixed(2) + '%';
+    this.pct.textContent = pct.toFixed(1) + '% COMPLETE';
+  }
+};
+
+/* ======================================================================
    SHELL
    ====================================================================== */
-const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime, orama, half, baked, surprise, spent, toupee, precious, hands, crisis, togo, everything, timex, soldier, destiny, tiles];
+const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime, orama, half, baked, surprise, spent, toupee, precious, hands, crisis, togo, everything, timex, soldier, destiny, tiles, timeis, yours, giveback, itstime, timed];
 ALL.forEach((c, i) => { c.n = i + 1; c.series = c.series || 1; });
 const only = parseInt(params.get('series'), 10);
 const CLOCKS = only ? ALL.filter(c => c.series === only) : ALL;
@@ -2035,7 +2293,7 @@ const sg = () => { const e = h('div', 'sg'); grid.appendChild(e); return e; };
 if (only) {
   const g = sg(); CLOCKS.forEach(c => g.appendChild(mkTile(c)));
 } else {
-  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3), s4 = ALL.filter(c => c.series === 4), s5 = ALL.filter(c => c.series === 5), s6 = ALL.filter(c => c.series === 6);
+  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3), s4 = ALL.filter(c => c.series === 4), s5 = ALL.filter(c => c.series === 5), s6 = ALL.filter(c => c.series === 6), s7 = ALL.filter(c => c.series === 7);
   grid.appendChild(serHead(1, 'Uneven, framed, coded, frozen, spoken'));
   let g = sg(); s1.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s1[0], 'Wall mode · 01', 1, 5, '&series=1', 'Series 01 in turn, no controls. For the Raspberry Pi.'));
@@ -2054,8 +2312,11 @@ if (only) {
   grid.appendChild(serHead(6, 'Index, parody, drill, quest, tiles'));
   g = sg(); s6.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s6[0], 'Wall mode · 06', 26, 30, '&series=6', 'Series 06 in turn, no controls. For the Raspberry Pi.'));
+  grid.appendChild(serHead(7, 'Sentence, gift, refund, announcement, exam'));
+  g = sg(); s7.forEach(c => g.appendChild(mkTile(c)));
+  g.appendChild(wallTile(s7[0], 'Wall mode · 07', 31, 35, '&series=7', 'Series 07 in turn, no controls. For the Raspberry Pi.'));
   g = sg(); g.classList.add('one');
-  const all = wallTile(ALL[0], 'Wall mode · all thirty', 1, 30, '', 'All series in turn, every 60 seconds.');
+  const all = wallTile(ALL[0], 'Wall mode · all thirty-five', 1, 35, '', 'All series in turn, every 60 seconds.');
   all.classList.add('wide'); g.appendChild(all);
 }
 
