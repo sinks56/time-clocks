@@ -1,7 +1,7 @@
 {
   "name": "time-clocks",
   "version": "1.0.0",
-  "description": "Twenty-five screen clocks in five series. Static HTML/CSS/JS, no dependencies, no trackers, works offline after the first visit.",
+  "description": "Forty screen clocks in eight series. Static HTML/CSS/JS, no dependencies, no trackers, works offline after the first visit.",
   "main": "app.js",
   "scripts": {
     "test": "npx playwright test"
