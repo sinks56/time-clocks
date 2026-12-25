@@ -2265,9 +2265,426 @@ const timed = {
 };
 
 /* ======================================================================
+   SERIES 08 — multi-model helpers (Tile expansion pattern)
+   Each clock mounts Model 1 today; a later Model 2 can sit beside it via
+   ?m= / the switcher without replacing Model 1.
+   ====================================================================== */
+function getClockModel(maxModel = 1, defaultModel = 1) {
+  const hashQ = location.hash.includes('?') ? location.hash.split('?')[1] : '';
+  const p = new URLSearchParams(location.search + '&' + hashQ);
+  const m = parseInt(p.get('m'), 10);
+  if (m >= 1 && m <= maxModel) return m;
+  return defaultModel;
+}
+function setClockModel(model) {
+  const baseHash = location.hash.split('?')[0];
+  history.replaceState(null, '', location.pathname + location.search + baseHash + '?m=' + model);
+}
+function modelSwitcherHtml(active, maxModel) {
+  let html = '<div class="ti-switcher">';
+  for (let i = 1; i <= maxModel; i++) {
+    html += `<button type="button" class="ti-btn${i === active ? ' active' : ''}" data-m="${i}">M${i}</button>`;
+  }
+  html += '</div>';
+  return html;
+}
+function bindClockModels(clock, root, maxModel) {
+  const btns = root.querySelectorAll('.ti-btn');
+  btns.forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const m = parseInt(btn.dataset.m, 10);
+      if (m !== clock.model && m >= 1 && m <= maxModel) {
+        clock.model = m;
+        setClockModel(m);
+        root.dataset.model = m;
+        clock.mountModel(root);
+      }
+    });
+  });
+  clock._keyHandler = e => {
+    if (curIdx < 0 || CLOCKS[curIdx] !== clock) return;
+    const n = parseInt(e.key, 10);
+    if (n >= 1 && n <= maxModel && n !== clock.model) {
+      clock.model = n;
+      setClockModel(n);
+      root.dataset.model = n;
+      clock.mountModel(root);
+    }
+  };
+  window.addEventListener('keydown', clock._keyHandler);
+}
+
+/* ======================================================================
+   36  TIME IN YOUR HANDS
+   The time held in an open palm — not finger-counted (#23 /hands).
+   ====================================================================== */
+const inyourhands = {
+  id: 'inyourhands', series: 8, title: 'Time in your hands', desc: 'The time, held in an open palm.',
+  maxModel: 1,
+  preview(d) { return `PALM\n${hms(d)}`; },
+  mount(root) {
+    this.model = getClockModel(this.maxModel, 1);
+    this.root = root;
+    root.dataset.model = this.model;
+    this.mountModel(root);
+  },
+  mountModel(root) {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+    if (this.model === 1) this.mountM1(root);
+  },
+  mountM1(root) {
+    root.className = 'clk iyh';
+    root.innerHTML = `<div class="iy-stage">
+      <div class="iy-label">IN YOUR HANDS</div>
+      <div class="iy-palm" aria-hidden="true">
+        <div class="iy-fingers">
+          <i class="iy-f iy-f1"></i><i class="iy-f iy-f2"></i><i class="iy-f iy-f3"></i><i class="iy-f iy-f4"></i>
+        </div>
+        <div class="iy-thumb"></div>
+        <div class="iy-pad">
+          <div class="iy-time"></div>
+          <div class="iy-hold">HELD</div>
+        </div>
+      </div>
+    </div>
+    <div class="iy-foot">
+      ${modelSwitcherHtml(1, this.maxModel)}
+      <p class="caption"><b>Time in your hands.</b> Not counted on fingers — held. An open palm carries the exact local time. Model 1.</p>
+    </div>`;
+    this.time = $('.iy-time', root);
+    this.lastS = -1;
+    bindClockModels(this, root, this.maxModel);
+  },
+  unmount() {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+  },
+  frame(d) {
+    if (this.model === 1) this.frameM1(d);
+  },
+  frameM1(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    this.time.textContent = hms(d);
+  }
+};
+
+/* ======================================================================
+   37  TIME TO STOP
+   A stop-signal moment that still shows live local time — unlike #04 /stop,
+   which freezes and catches up.
+   ====================================================================== */
+const tostop = {
+  id: 'tostop', series: 8, title: 'Time to stop', desc: 'A stop signal. Time keeps running.',
+  maxModel: 1,
+  preview(d) { return `STOP\n${hm(d)}`; },
+  mount(root) {
+    this.model = getClockModel(this.maxModel, 1);
+    this.root = root;
+    root.dataset.model = this.model;
+    this.mountModel(root);
+  },
+  mountModel(root) {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+    if (this.model === 1) this.mountM1(root);
+  },
+  mountM1(root) {
+    root.className = 'clk tsp';
+    root.innerHTML = `<div class="ts-stage">
+      <div class="ts-sign" role="img" aria-label="Stop signal">
+        <div class="ts-oct">
+          <div class="ts-word">STOP</div>
+          <div class="ts-time"></div>
+        </div>
+      </div>
+      <div class="ts-meta">
+        <div class="ts-k">SIGNAL</div>
+        <div class="ts-v ts-signal">TIME TO STOP</div>
+        <div class="ts-live"><span class="ts-led"></span>LIVE · NOT FROZEN</div>
+      </div>
+    </div>
+    <div class="ts-foot">
+      ${modelSwitcherHtml(1, this.maxModel)}
+      <p class="caption"><b>Time to stop.</b> A stop signal for the moment — the clock itself does not stop. Exact local time, still live. Model 1.</p>
+    </div>`;
+    this.time = $('.ts-time', root);
+    this.led = $('.ts-led', root);
+    this.lastS = -1;
+    bindClockModels(this, root, this.maxModel);
+  },
+  unmount() {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+  },
+  frame(d) {
+    if (this.model === 1) this.frameM1(d);
+  },
+  frameM1(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    this.time.textContent = hms(d);
+    this.led.style.opacity = (0.35 + 0.65 * (sec % 2)).toFixed(2);
+  }
+};
+
+/* ======================================================================
+   38  TIMER
+   Kitchen / lab timer driven by real local time — not exam elapsed (#35 /timed).
+   ====================================================================== */
+const timer = {
+  id: 'timer', series: 8, title: 'Timer', desc: 'A kitchen timer set to local time.',
+  maxModel: 1,
+  preview(d) {
+    const left = 60 - d.getSeconds();
+    return `${hms(d)}\n${p2(left)}s`;
+  },
+  mount(root) {
+    this.model = getClockModel(this.maxModel, 1);
+    this.root = root;
+    root.dataset.model = this.model;
+    this.mountModel(root);
+  },
+  mountModel(root) {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+    if (this.model === 1) this.mountM1(root);
+  },
+  mountM1(root) {
+    root.className = 'clk tmr';
+    let ticks = '';
+    for (let i = 0; i < 60; i++) {
+      const big = i % 5 === 0;
+      ticks += `<span class="tr-tick${big ? ' big' : ''}" style="--i:${i}"></span>`;
+    }
+    root.innerHTML = `<div class="tr-head"><span>LAB / KITCHEN TIMER</span><span class="tr-date"></span></div>
+      <div class="tr-main">
+        <div class="tr-dial" aria-hidden="true">
+          <div class="tr-ring">${ticks}</div>
+          <div class="tr-face">
+            <div class="tr-setk">SET</div>
+            <div class="tr-set"></div>
+            <div class="tr-needle"></div>
+          </div>
+        </div>
+        <div class="tr-side">
+          <div class="tr-block">
+            <div class="tr-k">LOCAL TIME</div>
+            <div class="tr-time"></div>
+          </div>
+          <div class="tr-block">
+            <div class="tr-k">UNTIL DING</div>
+            <div class="tr-left"></div>
+          </div>
+          <div class="tr-status"><span class="tr-led"></span>COUNTING</div>
+        </div>
+      </div>
+      <div class="tr-foot">
+        ${modelSwitcherHtml(1, this.maxModel)}
+        <p class="caption"><b>Timer.</b> A kitchen timer driven by the wall clock. Set to the exact local time; the dial tracks the second; ding at the next minute. Model 1.</p>
+      </div>`;
+    this.date = $('.tr-date', root);
+    this.set = $('.tr-set', root);
+    this.needle = $('.tr-needle', root);
+    this.time = $('.tr-time', root);
+    this.left = $('.tr-left', root);
+    this.lastS = -1;
+    bindClockModels(this, root, this.maxModel);
+  },
+  unmount() {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+  },
+  frame(d) {
+    if (this.model === 1) this.frameM1(d);
+  },
+  frameM1(d) {
+    const sec = d.getSeconds();
+    const ms = d.getMilliseconds();
+    const angle = (sec + ms / 1000) * 6;
+    this.needle.style.transform = `rotate(${angle}deg)`;
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const ds = `${p2(d.getDate())}.${p2(d.getMonth() + 1)}.${d.getFullYear()}`;
+    if (this.lastDs !== ds) this.date.textContent = this.lastDs = ds;
+    const t = hms(d);
+    this.set.textContent = t;
+    this.time.textContent = t;
+    const left = 60 - sec;
+    this.left.textContent = left === 60 ? '00s' : p2(left) + 's';
+  }
+};
+
+/* ======================================================================
+   39  TIME CLOCK
+   Factory punch clock stamping the live time onto a time card.
+   ====================================================================== */
+const timeclock = {
+  id: 'timeclock', series: 8, title: 'Time clock', desc: 'A punch clock. Live stamp on the card.',
+  maxModel: 1,
+  preview(d) { return `PUNCH\n${hm(d)}`; },
+  mount(root) {
+    this.model = getClockModel(this.maxModel, 1);
+    this.root = root;
+    root.dataset.model = this.model;
+    this.mountModel(root);
+  },
+  mountModel(root) {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+    if (this.model === 1) this.mountM1(root);
+  },
+  mountM1(root) {
+    root.className = 'clk pkc';
+    root.innerHTML = `<div class="pk-head"><span>FACTORY TIME CLOCK</span><span class="pk-unit">UNIT 08</span></div>
+      <div class="pk-body">
+        <div class="pk-machine">
+          <div class="pk-display">
+            <div class="pk-dk">CURRENT STAMP</div>
+            <div class="pk-stamp"></div>
+          </div>
+          <div class="pk-slot"><span></span></div>
+          <div class="pk-status"><span class="pk-led"></span>READY TO PUNCH</div>
+        </div>
+        <div class="pk-card">
+          <div class="pk-card-h">TIME CARD</div>
+          <div class="pk-row"><span>EMPLOYEE</span><b>LOCAL</b></div>
+          <div class="pk-row"><span>DATE</span><b class="pk-date"></b></div>
+          <div class="pk-row"><span>IN</span><b class="pk-in"></b></div>
+          <div class="pk-row highlight"><span>NOW</span><b class="pk-now"></b></div>
+          <div class="pk-row"><span>SHIFT</span><b class="pk-shift"></b></div>
+        </div>
+      </div>
+      <div class="pk-foot">
+        ${modelSwitcherHtml(1, this.maxModel)}
+        <p class="caption"><b>Time clock.</b> A factory punch clock. Every second stamps the live local time onto the card. Model 1.</p>
+      </div>`;
+    this.stamp = $('.pk-stamp', root);
+    this.date = $('.pk-date', root);
+    this.inEl = $('.pk-in', root);
+    this.now = $('.pk-now', root);
+    this.shift = $('.pk-shift', root);
+    this.led = $('.pk-led', root);
+    this.lastS = -1;
+    this.punchedIn = null;
+    bindClockModels(this, root, this.maxModel);
+  },
+  unmount() {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+  },
+  frame(d) {
+    if (this.model === 1) this.frameM1(d);
+  },
+  frameM1(d) {
+    const sec = d.getSeconds();
+    if (this.lastS === sec) return;
+    this.lastS = sec;
+    const t = hms(d);
+    this.stamp.textContent = t;
+    this.now.textContent = t;
+    const ds = `${DAYS[d.getDay()].slice(0, 3).toUpperCase()} ${p2(d.getDate())}/${p2(d.getMonth() + 1)}`;
+    if (this.lastDs !== ds) this.date.textContent = this.lastDs = ds;
+    if (!this.punchedIn) this.punchedIn = `${p2(d.getHours())}:${p2(d.getMinutes())}`;
+    if (this.lastIn !== this.punchedIn) this.inEl.textContent = this.lastIn = this.punchedIn;
+    const H = d.getHours();
+    const shift = H < 6 ? 'NIGHT' : H < 14 ? 'DAY' : H < 22 ? 'SWING' : 'NIGHT';
+    if (this.lastShift !== shift) this.shift.textContent = this.lastShift = shift;
+    this.led.style.opacity = (0.4 + 0.6 * Math.abs(Math.sin(sec * Math.PI))).toFixed(2);
+  }
+};
+
+/* ======================================================================
+   40  TIME ADJUSTMENTS
+   A calibration panel that settles on the exact local time.
+   ====================================================================== */
+const adjust = {
+  id: 'adjust', series: 8, title: 'Time adjustments', desc: 'Calibration. Settles on exact local time.',
+  maxModel: 1,
+  preview(d) { return `CAL\n${hms(d)}`; },
+  mount(root) {
+    this.model = getClockModel(this.maxModel, 1);
+    this.root = root;
+    root.dataset.model = this.model;
+    this.mountModel(root);
+  },
+  mountModel(root) {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+    if (this.model === 1) this.mountM1(root);
+  },
+  mountM1(root) {
+    root.className = 'clk adj';
+    root.innerHTML = `<div class="ad-head"><span>TIME ADJUSTMENTS</span><span class="ad-ref">REF · LOCAL</span></div>
+      <div class="ad-main">
+        <div class="ad-panel">
+          <div class="ad-row">
+            <div class="ad-k">OFFSET H</div>
+            <div class="ad-bar"><i class="ad-oh"></i></div>
+            <div class="ad-v ad-vh">+0.000</div>
+          </div>
+          <div class="ad-row">
+            <div class="ad-k">OFFSET M</div>
+            <div class="ad-bar"><i class="ad-om"></i></div>
+            <div class="ad-v ad-vm">+0.000</div>
+          </div>
+          <div class="ad-row">
+            <div class="ad-k">OFFSET S</div>
+            <div class="ad-bar"><i class="ad-os"></i></div>
+            <div class="ad-v ad-vs">+0.000</div>
+          </div>
+          <div class="ad-row">
+            <div class="ad-k">LOCK</div>
+            <div class="ad-lock"><span class="ad-led"></span><span class="ad-lockt">SETTLING</span></div>
+          </div>
+        </div>
+        <div class="ad-readout">
+          <div class="ad-rk">CALIBRATED TIME</div>
+          <div class="ad-time"></div>
+          <div class="ad-note">ZERO DRIFT · REFERENCE LOCKED</div>
+        </div>
+      </div>
+      <div class="ad-foot">
+        ${modelSwitcherHtml(1, this.maxModel)}
+        <p class="caption"><b>Time adjustments.</b> A calibration panel. Offsets settle toward zero; the readout is the exact local time. Model 1.</p>
+      </div>`;
+    this.oh = $('.ad-oh', root); this.om = $('.ad-om', root); this.os = $('.ad-os', root);
+    this.vh = $('.ad-vh', root); this.vm = $('.ad-vm', root); this.vs = $('.ad-vs', root);
+    this.lockt = $('.ad-lockt', root); this.led = $('.ad-led', root);
+    this.time = $('.ad-time', root);
+    this.lastS = -1;
+    bindClockModels(this, root, this.maxModel);
+  },
+  unmount() {
+    if (this._keyHandler) window.removeEventListener('keydown', this._keyHandler);
+  },
+  frame(d) {
+    if (this.model === 1) this.frameM1(d);
+  },
+  frameM1(d) {
+    const sec = d.getSeconds();
+    const ms = d.getMilliseconds();
+    // Visual "settling" wobble that damps within each second toward exact time
+    const phase = ms / 1000;
+    const damp = Math.exp(-phase * 6);
+    const wobH = Math.sin(phase * TAU * 2 + sec) * 0.012 * damp;
+    const wobM = Math.sin(phase * TAU * 3 + sec * 1.7) * 0.028 * damp;
+    const wobS = Math.sin(phase * TAU * 5 + sec * 2.3) * 0.08 * damp;
+    this.vh.textContent = (wobH >= 0 ? '+' : '−') + Math.abs(wobH).toFixed(3);
+    this.vm.textContent = (wobM >= 0 ? '+' : '−') + Math.abs(wobM).toFixed(3);
+    this.vs.textContent = (wobS >= 0 ? '+' : '−') + Math.abs(wobS).toFixed(3);
+    this.oh.style.width = (50 + wobH * 400).toFixed(1) + '%';
+    this.om.style.width = (50 + wobM * 200).toFixed(1) + '%';
+    this.os.style.width = (50 + wobS * 80).toFixed(1) + '%';
+    const locked = damp < 0.08;
+    this.lockt.textContent = locked ? 'LOCKED' : 'SETTLING';
+    this.led.style.opacity = locked ? '1' : (0.3 + 0.7 * (1 - damp)).toFixed(2);
+    if (this.lastS === sec && this._painted) return;
+    this.lastS = sec;
+    this._painted = true;
+    this.time.textContent = hms(d);
+  }
+};
+
+/* ======================================================================
    SHELL
    ====================================================================== */
-const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime, orama, half, baked, surprise, spent, toupee, precious, hands, crisis, togo, everything, timex, soldier, destiny, tiles, timeis, yours, giveback, itstime, timed];
+const ALL = [dilation, timecode, html, stop, words, livedie, here, isit, left, wait, money, doyou, machine, inbox, ontime, orama, half, baked, surprise, spent, toupee, precious, hands, crisis, togo, everything, timex, soldier, destiny, tiles, timeis, yours, giveback, itstime, timed, inyourhands, tostop, timer, timeclock, adjust];
 ALL.forEach((c, i) => { c.n = i + 1; c.series = c.series || 1; });
 const only = parseInt(params.get('series'), 10);
 const CLOCKS = only ? ALL.filter(c => c.series === only) : ALL;
@@ -2293,7 +2710,7 @@ const sg = () => { const e = h('div', 'sg'); grid.appendChild(e); return e; };
 if (only) {
   const g = sg(); CLOCKS.forEach(c => g.appendChild(mkTile(c)));
 } else {
-  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3), s4 = ALL.filter(c => c.series === 4), s5 = ALL.filter(c => c.series === 5), s6 = ALL.filter(c => c.series === 6), s7 = ALL.filter(c => c.series === 7);
+  const s1 = ALL.filter(c => c.series === 1), s2 = ALL.filter(c => c.series === 2), s3 = ALL.filter(c => c.series === 3), s4 = ALL.filter(c => c.series === 4), s5 = ALL.filter(c => c.series === 5), s6 = ALL.filter(c => c.series === 6), s7 = ALL.filter(c => c.series === 7), s8 = ALL.filter(c => c.series === 8);
   grid.appendChild(serHead(1, 'Uneven, framed, coded, frozen, spoken'));
   let g = sg(); s1.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s1[0], 'Wall mode · 01', 1, 5, '&series=1', 'Series 01 in turn, no controls. For the Raspberry Pi.'));
@@ -2315,8 +2732,11 @@ if (only) {
   grid.appendChild(serHead(7, 'Sentence, gift, refund, announcement, exam'));
   g = sg(); s7.forEach(c => g.appendChild(mkTile(c)));
   g.appendChild(wallTile(s7[0], 'Wall mode · 07', 31, 35, '&series=7', 'Series 07 in turn, no controls. For the Raspberry Pi.'));
+  grid.appendChild(serHead(8, 'Palm, signal, timer, punch, calibration'));
+  g = sg(); s8.forEach(c => g.appendChild(mkTile(c)));
+  g.appendChild(wallTile(s8[0], 'Wall mode · 08', 36, 40, '&series=8', 'Series 08 in turn, no controls. For the Raspberry Pi.'));
   g = sg(); g.classList.add('one');
-  const all = wallTile(ALL[0], 'Wall mode · all thirty-five', 1, 35, '', 'All series in turn, every 60 seconds.');
+  const all = wallTile(ALL[0], 'Wall mode · all forty', 1, 40, '', 'All series in turn, every 60 seconds.');
   all.classList.add('wide'); g.appendChild(all);
 }
 
